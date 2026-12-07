@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Logístico y Administrativo — CY Alimentos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --primary: #0f3d6e;
+      --primary-hover: #144e8c;
+      --primary-soft: #e8f1fb;
+      --success: #15803d;
+      --success-hover: #166534;
+      --success-soft: #dcfce7;
+      --wa: #16a34a;
+      --wa-hover: #15803d;
+      --warn: #d97706;
+      --warn-hover: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-soft: #fee2e2;
+      --purple: #6d28d9;
+      --purple-soft: #f3e8ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    body.qr-mode {
+      background: linear-gradient(180deg, #0f3d6e 0%, #0f3d6e 170px, #eef2f7 170px, #eef2f7 100%);
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .no-spin::-webkit-outer-spin-button,
+    .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .no-spin { -moz-appearance: textfield; }
+
+    /* LOGIN */
+    #loginView {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+      background: linear-gradient(135deg, #0b2c52 0%, #154e8a 55%, #1e6091 100%);
+    }
+    .login-card {
+      background: var(--surface); padding: 36px 32px; border-radius: 18px; width: 100%; max-width: 400px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25); text-align: center;
+    }
+    .login-logo-wrap { display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    .login-logo-wrap img { max-height: 58px; width: auto; object-fit: contain; }
+    .login-card h2 { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: var(--primary); }
+    .login-card p { margin: 0 0 24px; font-size: 13px; color: var(--muted); }
+    .field-group { text-align: left; margin-bottom: 14px; }
+
+    /* TOPBAR */
+    header {
+      background: var(--primary); color: #fff; position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
+    }
+    .header-inner {
+      max-width: 1720px; margin: 0 auto; padding: 9px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo { background: #fff; padding: 3px 7px; border-radius: 7px; display: flex; align-items: center; }
+    .brand-logo img { height: 30px; width: auto; object-fit: contain; display: block; }
+    .brand-text h1 { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.2; }
+    .brand-text small { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.78); }
+
+    .nav-pills {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(255, 255, 255, 0.1); padding: 3px; border-radius: 9px; flex-wrap: wrap;
+    }
+    .nav-link {
+      color: rgba(255, 255, 255, 0.88); text-decoration: none; font-size: 12.5px; font-weight: 600;
+      padding: 6px 12px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s; background: transparent; border: none; cursor: pointer; font-family: inherit;
+    }
+    .nav-link:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .nav-link.active { background: #fff; color: var(--primary); }
+
+    .user-bar { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.12); padding: 4.5px 10px; border-radius: 99px; font-weight: 600;
+    }
+    .role-tag {
+      background: rgba(255, 255, 255, 0.22); color: #fff; padding: 2px 7px;
+      border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: 0.4px;
+    }
+
+    /* BASE LAYOUT & CONTROLS */
+    .workspace { max-width: 1720px; margin: 0 auto; padding: 15px 18px 30px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px 16px; box-shadow: var(--shadow-sm); margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .card-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14.5px; font-weight: 700; color: var(--primary); }
+    .card-title i { font-size: 16px; }
+
+    label {
+      display: block; font-size: 10.5px; font-weight: 700; color: var(--muted);
+      margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    input, select, textarea {
+      width: 100%; padding: 7.5px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      font-size: 12.5px; font-family: inherit; background: #fff; color: var(--text);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 61, 110, 0.12);
+    }
+    input:disabled { background: #f1f5f9; color: var(--muted); cursor: not-allowed; }
+
+    .input-icon-wrap { position: relative; flex: 1; min-width: 150px; }
+    .input-icon-wrap i { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 13px; pointer-events: none; }
+    .input-icon-wrap input { padding-left: 31px; }
+
+    button, a.btn-link {
+      border: none; border-radius: var(--radius-sm); padding: 7.5px 12px; font-size: 12.5px;
+      font-weight: 600; font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 5px; transition: all 0.15s;
+      white-space: nowrap; text-decoration: none;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-wa:hover:not(:disabled) { background: var(--wa-hover); }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-warn:hover:not(:disabled) { background: var(--warn-hover); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn-ghost-danger { background: var(--danger-soft); color: var(--danger); }
+    .btn-ghost-danger:hover:not(:disabled) { background: #fecaca; }
+    .btn-outline { background: #fff; color: var(--text-secondary); border: 1px solid var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-soft); color: var(--text); }
+    .btn-header { background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
+    .btn-header:hover { background: rgba(255, 255, 255, 0.24); }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .btn-icon { padding: 5px 7px; font-size: 12.5px; border-radius: 7px; }
+
+    /* ARMADOR */
+    .builder-grid {
+      display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      gap: 14px; align-items: start; margin-bottom: 14px;
+    }
+    .builder-grid .card { margin-bottom: 0; min-width: 0; }
+    @media (max-width: 1120px) { .builder-grid { grid-template-columns: 1fr; } }
+
+    .edit-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: var(--warn-soft); border: 1px solid #f59e0b; color: #92400e;
+      padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 12px; font-size: 12.5px; font-weight: 600;
+    }
+    .cfg-row-1 { display: grid; grid-template-columns: 1.05fr 1fr 1.15fr 1.45fr 0.95fr 0.95fr; gap: 9px; }
+    .cfg-row-2 { display: grid; grid-template-columns: 1fr 1.1fr 1.1fr auto; gap: 9px; margin-top: 9px; align-items: end; }
+    @media (max-width: 1120px) {
+      .cfg-row-1 { grid-template-columns: repeat(3, 1fr); }
+      .cfg-row-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) { .cfg-row-1, .cfg-row-2 { grid-template-columns: 1fr; } }
+
+    .grid-9 { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
+    @media (max-width: 1120px) { .grid-9 { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 520px) { .grid-9 { grid-template-columns: repeat(2, 1fr); } }
+
+    .equipo-drawer {
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 9px; padding: 11px 12px; margin-top: 10px;
+    }
+    .summary-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border);
+    }
+    .kpi-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .kpi-pill {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+    }
+    .kpi-pill span { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-pill strong { font-size: 13.5px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .kpi-pill.money { background: var(--success-soft); border-color: #bbf7d0; }
+    .kpi-pill.money strong { color: var(--success); }
+
+    .excel-strip {
+      border: 1.5px dashed var(--border-strong); background: var(--surface-soft); border-radius: 9px;
+      padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; transition: all 0.15s;
+    }
+    .excel-strip.dragover { border-color: var(--primary); background: var(--primary-soft); }
+    .excel-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; font-size: 12px; }
+    .excel-info i { color: var(--success); font-size: 18px; flex-shrink: 0; }
+    .excel-name { font-weight: 600; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-hidden { display: none; }
+
+    .filter-bar { display: flex; gap: 7px; margin-bottom: 9px; flex-wrap: wrap; align-items: center; }
+    .hint-bar {
+      font-size: 11.5px; color: var(--muted); margin-bottom: 9px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .table-wrap-fixed {
+      overflow-y: auto; overflow-x: hidden; max-height: 580px;
+      border: 1px solid var(--border); border-radius: 9px; background: #fff;
+    }
+    table.fixed-table { table-layout: fixed; }
+    tr.raw-row { cursor: pointer; transition: background 0.12s; }
+    tr.raw-row:hover td { background: #eff6ff; }
+    .add-dot {
+      width: 26px; height: 26px; border-radius: 7px; background: var(--primary-soft); color: var(--primary);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; transition: all 0.12s;
+    }
+    tr.raw-row:hover .add-dot { background: var(--primary); color: #fff; }
+    .cell-main { font-weight: 700; color: var(--text); font-size: 12px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cell-sub { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cell-meta-row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 2px; }
+    .fac-code { font-weight: 800; color: var(--primary); font-size: 12px; }
+    .mini-tag {
+      display: inline-block; padding: 1px 6px; border-radius: 99px; font-size: 10px; font-weight: 700;
+      background: #f1f5f9; color: var(--text-secondary); border: 1px solid var(--border);
+      max-width: 145px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .mini-tag.pago { background: #ecfeff; color: #0e7490; border-color: #cffafe; }
+    .mini-tag.credito { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+
+    /* TARJETAS SECUENCIA DE ENTREGA */
+    .route-list { max-height: 580px; overflow-y: auto; padding: 2px 2px 4px; display: flex; flex-direction: column; gap: 9px; }
+    .route-empty {
+      border: 1.5px dashed var(--border-strong); border-radius: 10px; background: var(--surface-soft);
+      text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px;
+    }
+    .route-empty i { display: block; font-size: 28px; margin-bottom: 6px; opacity: 0.45; }
+    .rcard {
+      display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 10px; background: #fff;
+      border: 1px solid var(--border); border-radius: 11px; padding: 10px 11px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+    }
+    .rcard:hover { border-color: #94a3b8; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06); }
+    .rcard.dragging { opacity: 0.42; border-style: dashed; border-color: var(--primary); }
+    .rcard.drag-over { border-top: 3px solid var(--primary); }
+    .rcard-handle {
+      background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      cursor: grab; user-select: none; color: var(--muted); transition: all 0.15s;
+    }
+    .rcard-handle:hover { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary); }
+    .rcard-handle:active { cursor: grabbing; }
+    .rcard-num { font-size: 13px; font-weight: 800; color: var(--primary); line-height: 1; }
+    .rcard-body { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .rcard-row-top { display: grid; grid-template-columns: 120px 110px minmax(0, 1fr) 32px; gap: 7px; align-items: end; }
+    .rcard-row-mid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 7px; }
+    .rcard-row-bot { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 0.72fr); gap: 7px; }
+    @media (max-width: 680px) {
+      .rcard-row-top { grid-template-columns: 1fr 1fr 32px; }
+      .rcard-row-top .f-zona { grid-column: 1 / -1; }
+      .rcard-row-mid { grid-template-columns: 1fr; }
+      .rcard-row-bot { grid-template-columns: 1fr 1fr; }
+    }
+    .rf { min-width: 0; }
+    .rf-lbl { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.35px; margin-bottom: 2px; }
+    .rf-in {
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--surface-soft); font-family: inherit; font-size: 12.5px; color: var(--text); transition: all 0.14s;
+    }
+    .rf-in:hover { border-color: var(--border-strong); background: #fff; }
+    .rf-in:focus { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 61, 110, 0.12); outline: none; }
+    .rf-in.fac { font-weight: 800; color: var(--primary); }
+    .rf-in.pago { font-weight: 700; text-transform: uppercase; font-size: 11.5px; color: #0e7490; background: #f0fdfa; border-color: #ccfbf1; }
+    .rf-in.pago:focus { background: #fff; border-color: var(--primary); }
+    .rf-in.razon { font-weight: 700; }
+    .rf-unit-box {
+      display: flex; align-items: center; border: 1px solid var(--border); border-radius: 7px;
+      background: var(--surface-soft); overflow: hidden; transition: all 0.14s;
+    }
+    .rf-unit-box:hover { border-color: var(--border-strong); background: #fff; }
+    .rf-unit-box:focus-within { background: #fff; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 61, 110, 0.12); }
+    .rf-unit-box span {
+      padding: 0 6px; font-size: 11px; font-weight: 700; color: var(--muted);
+      background: rgba(15, 23, 42, 0.03); align-self: stretch; display: inline-flex; align-items: center; user-select: none;
+    }
+    .rf-unit-box input {
+      border: none; background: transparent; padding: 6px 7px; font-size: 12.5px; font-weight: 700;
+      text-align: right; font-variant-numeric: tabular-nums; min-width: 0; width: 100%;
+    }
+    .rf-unit-box input:focus { box-shadow: none; outline: none; }
+    .btn-del-card {
+      width: 32px; height: 31px; padding: 0; border-radius: 7px;
+      background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca;
+      font-size: 14px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .btn-del-card:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .status-select { width: auto; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid transparent; cursor: pointer; }
+    .status-select.asignada { background: #dbeafe; color: #1d4ed8; }
+    .status-select.en_ruta { background: var(--warn-soft); color: #92400e; }
+    .status-select.cerrada { background: var(--success-soft); color: #166534; }
+    .status-select.cancelada { background: var(--danger-soft); color: #991b1b; }
+
+    /* VISOR Y NC */
+    .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 960px) { .kpi-grid, .kpi-grid.cols-4 { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 560px) { .kpi-grid, .kpi-grid.cols-4 { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--primary);
+      border-radius: 10px; padding: 11px 13px; box-shadow: var(--shadow-sm);
+    }
+    .kpi.ok { border-top-color: var(--success); }
+    .kpi.nc { border-top-color: var(--danger); }
+    .kpi.re { border-top-color: var(--warn); }
+    .kpi.pe { border-top-color: #64748b; }
+    .kpi span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .kpi strong { display: block; font-size: 20px; font-weight: 800; color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+    .subtabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .subtab-btn {
+      background: #fff; color: var(--text-secondary); border: 1px solid var(--border-strong);
+      padding: 7.5px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+    }
+    .subtab-btn:hover { background: var(--surface-soft); color: var(--text); }
+    .subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .subtab-count { padding: 1px 7px; border-radius: 99px; font-size: 11px; background: rgba(15, 23, 42, 0.08); color: inherit; }
+    .subtab-btn.active .subtab-count { background: rgba(255, 255, 255, 0.22); }
+
+    .table-wrap { overflow-x: auto; max-height: 550px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th {
+      background: var(--surface-soft); position: sticky; top: 0; z-index: 2;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px;
+      color: var(--text-secondary); border-bottom: 1px solid var(--border-strong); white-space: nowrap;
+    }
+    tbody tr:hover td { background: #f8fbff; }
+    tbody tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sub-cell { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+      border-radius: 99px; font-size: 11px; font-weight: 700; white-space: nowrap;
+      background: var(--primary-soft); color: var(--primary);
+    }
+    .badge.entregado, .badge.aplicada, .badge.cerrada { background: var(--success-soft); color: #166534; }
+    .badge.nota_credito, .badge.pendiente_revision, .badge.rechazada, .badge.cancelada { background: var(--danger-soft); color: #991b1b; }
+    .badge.entrega_parcial { background: var(--purple-soft); color: #6b21a8; }
+    .badge.reenvio, .badge.en_proceso, .badge.en_ruta { background: var(--warn-soft); color: #92400e; }
+    .badge.asignada { background: #dbeafe; color: #1e40af; }
+    .badge.pendiente { background: #f1f5f9; color: #475569; border: 1px solid var(--border); }
+
+    .empty-state { text-align: center; padding: 32px 14px !important; color: var(--muted); }
+    .empty-state i { display: block; font-size: 25px; margin-bottom: 5px; opacity: 0.45; }
+
+    /* MODALES Y TOAST */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 500;
+    }
+    .modal-box {
+      background: #fff; border-radius: 14px; width: 100%; max-width: 780px; padding: 20px;
+      max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-md);
+    }
+    .modal-box.sm { max-width: 620px; }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+    .info-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+      background: var(--surface-soft); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px; margin-bottom: 14px; font-size: 12.5px;
+    }
+    @media (max-width: 640px) { .info-grid { grid-template-columns: 1fr 1fr; } }
+    .info-grid small { display: block; color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 10px; margin-bottom: 2px; }
+
+    .type-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .type-btn {
+      border: 2px solid var(--border); background: #fff; color: var(--text); padding: 10px;
+      border-radius: 9px; font-weight: 700; cursor: pointer; text-align: center; font-size: 13px; transition: all 0.14s;
+    }
+    .type-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+
+    .prod-head, .prod-row { display: grid; grid-template-columns: 115px minmax(0, 1.7fr) 82px minmax(0, 1.2fr) 34px; gap: 6px; align-items: center; }
+    .prod-head { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 5px; }
+    .prod-row { margin-bottom: 6px; }
+    @media (max-width: 680px) {
+      .prod-head { display: none; }
+      .prod-row { grid-template-columns: 1fr 1fr; border: 1px solid var(--border); padding: 8px; border-radius: 8px; }
+    }
+    .foto-frame { width: 100%; height: 480px; border: 1px solid var(--border); border-radius: 10px; background: #0f172a; }
+    .manual-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; margin-bottom: 7px; background: var(--surface-soft);
+    }
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; padding: 11px 15px; border-radius: 10px;
+      color: #fff; font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.22); z-index: 1200; max-width: 420px;
+    }
+    .toast.ok { background: var(--success); }
+    .toast.err { background: var(--danger); }
+
+    /* VISTA PÚBLICA QR CLIENTES */
+    #publicQrView { padding: 20px 14px 36px; }
+    .qr-wrap { max-width: 560px; margin: 0 auto; }
+    .qr-top-brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 16px; color: #fff; }
+    .qr-top-logo { background: #fff; padding: 5px 10px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
+    .qr-top-logo img { height: 36px; width: auto; display: block; object-fit: contain; }
+    .qr-top-title h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .qr-top-title p { margin: 2px 0 0; font-size: 12px; color: rgba(255, 255, 255, 0.84); }
+    .qr-card { background: #fff; border-radius: 18px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12); overflow: hidden; border: 1px solid rgba(226, 232, 240, 0.9); }
+    .qr-search-strip { background: var(--surface-soft); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+    .qr-search-strip input { flex: 1; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; text-transform: uppercase; font-weight: 600; }
+    .qr-body { padding: 22px 20px; }
+    .verify-hero { text-align: center; padding: 18px 16px; border-radius: 14px; margin-bottom: 18px; }
+    .verify-hero.valid { background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 100%); border: 1px solid #86efac; }
+    .verify-hero.invalid { background: linear-gradient(180deg, #fef2f2 0%, #fee2e2 100%); border: 1px solid #fca5a5; }
+    .verify-icon { font-size: 40px; line-height: 1; margin-bottom: 8px; }
+    .verify-hero.valid .verify-icon { color: var(--success); }
+    .verify-hero.invalid .verify-icon { color: var(--danger); }
+    .verify-label { font-size: 12px; font-weight: 800; letter-spacing: 0.6px; text-transform: uppercase; margin-bottom: 8px; }
+    .verify-hero.valid .verify-label { color: #166534; }
+    .verify-hero.invalid .verify-label { color: #991b1b; }
+    .folio-display { display: inline-block; background: #fff; color: var(--primary); font-size: 22px; font-weight: 800; letter-spacing: 0.6px; padding: 6px 18px; border-radius: 10px; border: 1.5px solid #cbd5e1; }
+    .folio-sub { font-size: 11.5px; color: #475569; margin-top: 6px; font-weight: 600; }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 18px; }
+    .step { text-align: center; padding: 10px 6px; border-radius: 10px; background: var(--surface-soft); border: 1px solid var(--border); font-size: 11px; font-weight: 700; color: var(--muted); }
+    .step i { display: block; font-size: 18px; margin-bottom: 4px; }
+    .step.done { background: var(--success-soft); border-color: #86efac; color: #166534; }
+    .step.current { background: var(--primary-soft); border-color: #93c5fd; color: var(--primary); }
+    .rejected-banner { background: var(--danger-soft); border: 1px solid #fca5a5; color: #991b1b; padding: 12px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 10px; }
+    .details-box { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; margin-bottom: 16px; }
+    .detail-row { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 10px 14px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    .detail-row:last-child { border-bottom: none; }
+    .detail-row .k { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .detail-row .v { font-weight: 700; color: var(--text); text-align: right; }
+    .prod-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 18px; }
+    .prod-card h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .prod-item { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .prod-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .prod-qty { background: var(--primary-soft); color: var(--primary); font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+    .prod-mot { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .qr-actions-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .qr-actions-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .qr-footer-stamp { text-align: center; font-size: 11px; color: var(--muted); margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); line-height: 1.5; }
+
+    /* IMPRESIÓN */
+    #printArea { display: none; }
+    @media print {
+      @page { size: letter landscape; margin: 7mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff !important; color: #000 !important; margin: 0; }
+      #loginView, #ncModal, #manualNcModal, #fotoModal, #toast { display: none !important; }
+
+      body:not(.qr-mode) #appView,
+      body:not(.qr-mode) #publicQrView { display: none !important; }
+      body:not(.qr-mode) #printArea { display: block !important; font-family: Arial, Helvetica, sans-serif; color: #000; width: 100%; }
+
+      body.qr-mode #appView,
+      body.qr-mode #printArea,
+      body.qr-mode .qr-search-strip,
+      body.qr-mode .qr-actions-grid { display: none !important; }
+      body.qr-mode #publicQrView { padding: 0; }
+      body.qr-mode .qr-top-brand { color: #0f3d6e; }
+      body.qr-mode .qr-top-title p { color: #475569; }
+      body.qr-mode .qr-card { box-shadow: none; border: 1px solid #cbd5e1; }
+
+      .pr-banner { display: flex; align-items: stretch; border: 1px solid #000; border-bottom: none; background: #0066b2; color: #fff; }
+      .pr-banner-left { display: flex; align-items: center; gap: 10px; padding: 5px 10px; flex: 1; }
+      .pr-logo-box { background: #fff; padding: 2px 5px; border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+      .pr-logo-box img { height: 30px; width: auto; object-fit: contain; display: block; }
+      .pr-title h1 { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.2px; line-height: 1.15; }
+      .pr-title p { margin: 2px 0 0; font-size: 8.5px; font-weight: 600; letter-spacing: 0.3px; }
+      .pr-folio-red { background: #d9121a; color: #fff; min-width: 148px; padding: 4px 10px; text-align: center; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid #000; }
+      .pr-folio-red small { font-size: 7.5px; font-weight: 700; letter-spacing: 0.4px; }
+      .pr-folio-red strong { font-size: 16px; font-weight: 800; line-height: 1.1; }
+      .pr-meta-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.2px; }
+      .pr-meta-table td { border: 1px solid #000; padding: 2.5px 4px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .pr-lbl { background: #d9e2f3; font-weight: 700; text-align: right; }
+      .pr-val { background: #fff; font-weight: 400; text-align: left; }
+      .pr-val-c { background: #fff; font-weight: 700; text-align: center; }
+      .pr-val-r { background: #fff; font-weight: 700; text-align: right; }
+      .pr-main-table { width: 100%; border-collapse: collapse; margin-top: 0; font-size: 7.8px; }
+      .pr-main-table thead { display: table-header-group; }
+      .pr-main-table tr { page-break-inside: avoid; }
+      .pr-main-table th { background: #0066b2 !important; color: #fff !important; border: 1px solid #000; padding: 3px; text-align: center; font-size: 7.4px; font-weight: 700; line-height: 1.15; }
+      .pr-main-table td { border: 1px solid #000; padding: 2.5px 4px; line-height: 1.15; color: #000; }
+      .pr-main-table td.c { text-align: center; }
+      .pr-main-table td.r { text-align: right; font-variant-numeric: tabular-nums; }
+      .pr-main-table tfoot td { background: #d9e2f3 !important; font-weight: 800; border: 1px solid #000; padding: 3px 4px; font-size: 8.2px; }
+      .pr-comments { border: 1px solid #000; margin-top: 7px; padding: 4px 6px; min-height: 44px; font-size: 8px; font-weight: 700; page-break-inside: avoid; }
+      .pr-signatures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 30px; margin-bottom: 10px; page-break-inside: avoid; }
+      .pr-sig-box { text-align: center; }
+      .pr-sig-line { border-top: 1px solid #000; padding-top: 3px; font-size: 7.8px; font-weight: 700; line-height: 1.25; }
+      .pr-legal { border: 1px solid #000; padding: 4px 6px; font-size: 6.7px; line-height: 1.25; text-align: justify; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<datalist id="pagosList">
+  <option value="CONTADO"></option>
+  <option value="CRÉDITO"></option>
+  <option value="TRANSFERENCIA"></option>
+  <option value="CHEQUE"></option>
+  <option value="TARJETA"></option>
+</datalist>
+
+<!-- 1. LOGIN -->
+<section id="loginView">
+  <div class="login-card">
+    <div class="login-logo-wrap">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10" alt="CY Alimentos" />
+    </div>
+    <h2>Portal Logístico y Administrativo</h2>
+    <p>Tráfico · Logística · Crédito y Cobranza · Ventas</p>
+    <form id="loginForm">
+      <div class="field-group">
+        <label>Usuario / Código (ej. CHF-000, LOG-01, COB-01, VEND-01)</label>
+        <input id="loginUser" type="text" placeholder="CHF-000" required autocomplete="username" />
+      </div>
+      <div class="field-group">
+        <label>Contraseña</label>
+        <input id="loginPass" type="password" placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+      <button type="submit" id="btnLogin" class="btn-primary" style="width:100%; padding:10px;">
+        <i class="bi bi-box-arrow-in-right"></i> Ingresar a la Plataforma
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- 2. PLATAFORMA ADMINISTRATIVA UNIFICADA -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10" alt="CY Alimentos" />
+        </div>
+        <div class="brand-text">
+          <h1 id="headerTitle">CY Alimentos — Logística</h1>
+          <small id="headerSubtitle">Plataforma Administrativa Integrada</small>
+        </div>
+      </div>
+
+      <nav class="nav-pills" aria-label="Módulos de plataforma">
+        <button id="navArmador" type="button" class="nav-link hidden" onclick="cambiarModulo('armador')">
+          <i class="bi bi-map"></i> Armador de Rutas
+        </button>
+        <button id="navVisor" type="button" class="nav-link hidden" onclick="cambiarModulo('visor')">
+          <i class="bi bi-grid-1x2"></i> Visor Logístico
+        </button>
+        <button id="navNC" type="button" class="nav-link hidden" onclick="cambiarModulo('nc')">
+          <i class="bi bi-receipt-cutoff"></i> Notas de Crédito
+        </button>
+      </nav>
+
+      <div class="user-bar">
+        <span class="user-chip">
+          <i class="bi bi-person-circle"></i>
+          <span id="userLabel"></span>
+          <span id="roleBadge" class="role-tag"></span>
+        </span>
+        <button class="btn-header btn-sm" onclick="cerrarSesion()">
+          <i class="bi bi-box-arrow-right"></i> Salir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+
+    <!-- MÓDULO 1: ARMADOR DE HOJAS DE RUTA -->
+    <div id="moduloArmador" class="hidden">
+      <section id="panelRuta" class="card">
+        <div id="editBanner" class="edit-banner hidden">
+          <span><i class="bi bi-pencil-square"></i> <span id="editBannerText">Editando ruta existente</span></span>
+          <button class="btn-outline btn-sm" onclick="cancelarEdicion()">
+            <i class="bi bi-x-lg"></i> Cancelar edición / Nueva ruta
+          </button>
+        </div>
+
+        <div class="card-header" style="margin-bottom:10px; padding-bottom:8px;">
+          <h2 id="tituloPanelRuta" class="card-title">
+            <i class="bi bi-clipboard2-check"></i> Datos de la Hoja de Ruta
+          </h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="btnNuevoFolio" class="btn-outline btn-sm" onclick="generarFolioSugerido()">
+              <i class="bi bi-shuffle"></i> Nuevo Folio
+            </button>
+            <button class="btn-outline btn-sm" onclick="imprimirHojaActual()">
+              <i class="bi bi-printer"></i> Imprimir Hoja
+            </button>
+            <button id="btnGuardarRuta" class="btn-success btn-sm" onclick="guardarHojaRuta()">
+              <i class="bi bi-check2-circle"></i> Guardar Ruta
+            </button>
+          </div>
+        </div>
+
+        <div class="cfg-row-1">
+          <div><label>Folio Ruta *</label><input id="folioRuta" type="text" required /></div>
+          <div><label>Fecha *</label><input id="fechaRuta" type="date" required /></div>
+          <div>
+            <label>Ruta / Turno</label>
+            <select id="turnoRuta">
+              <option value="LOCAL MATUTINA">LOCAL MATUTINA</option>
+              <option value="LOCAL VESPERTINA">LOCAL VESPERTINA</option>
+              <option value="FORÁNEA">FORÁNEA</option>
+            </select>
+          </div>
+          <div><label>Chofer *</label><select id="choferSelect"></select></div>
+          <div><label>Unidad *</label><input id="unidadRuta" type="text" placeholder="Ej. 89 / NP300" /></div>
+          <div>
+            <label>Estatus</label>
+            <select id="estatusRuta">
+              <option value="ASIGNADA">ASIGNADA</option>
+              <option value="EN_RUTA">EN_RUTA</option>
+              <option value="CERRADA">CERRADA</option>
+              <option value="CANCELADA">CANCELADA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="cfg-row-2">
+          <div><label>Auxiliar</label><input id="auxiliarRuta" type="text" placeholder="NA" /></div>
+          <div><label>Embarque / Auditor</label><input id="auditorRuta" type="text" placeholder="Nombre del auditor" /></div>
+          <div><label>Elaboró</label><input id="elaboroRuta" type="text" /></div>
+          <div>
+            <button type="button" class="btn-outline" onclick="toggleEquipoDrawer()">
+              <i class="bi bi-box-seam"></i> Equipo y datos de impresión <i id="eqChevron" class="bi bi-chevron-down"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="equipoDrawer" class="equipo-drawer hidden">
+          <div class="grid-9">
+            <div><label>Diablitos</label><input id="eqDiablitos" type="number" min="0" value="0" /></div>
+            <div><label>Terminal</label><input id="eqTerminal" type="number" min="0" value="0" /></div>
+            <div><label>Patín</label><input id="eqPatin" type="number" min="0" value="0" /></div>
+            <div><label>Tar. Azules</label><input id="eqTarAzules" type="number" min="0" value="0" /></div>
+            <div><label>Tar. Cafés</label><input id="eqTarCafes" type="number" min="0" value="0" /></div>
+            <div><label>Tel. Contacto</label><input id="ctrlTel" type="text" placeholder="662..." /></div>
+            <div><label>Póliza</label><input id="ctrlPoliza" type="text" placeholder="N/A" /></div>
+            <div><label>Tarjeta Emp.</label><input id="ctrlTarjeta" type="text" placeholder="N/A" /></div>
+            <div><label>Vitafilm</label><input id="ctrlVitafilm" type="text" placeholder="N/A" /></div>
+          </div>
+        </div>
+
+        <div class="summary-bar">
+          <div class="kpi-strip">
+            <div class="kpi-pill"><span>Facturas</span><strong id="kpiFacturas">0</strong></div>
+            <div class="kpi-pill"><span>Clientes</span><strong id="kpiClientes">0</strong></div>
+            <div class="kpi-pill"><span>Puntos</span><strong id="kpiPuntos">0</strong></div>
+            <div class="kpi-pill"><span>Kilos</span><strong id="kpiKilos">0.00</strong></div>
+            <div class="kpi-pill"><span>Bultos</span><strong id="kpiBultos">0</strong></div>
+            <div class="kpi-pill money"><span>Importe</span><strong id="kpiImporte">$0.00</strong></div>
+          </div>
+          <span style="font-size:11.5px; color:var(--muted);">
+            <i class="bi bi-lightning-charge-fill" style="color:var(--warn);"></i>
+            Clic en pendientes para agregar · Edita cualquier campo directo en las tarjetas
+          </span>
+        </div>
+      </section>
+
+      <div class="builder-grid">
+        <section id="panelRaw" class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="bi bi-inbox"></i> Facturas Pendientes <span id="rawCount" class="badge">0</span></h2>
+            <div style="display:flex; gap:5px;">
+              <button class="btn-outline btn-sm" onclick="cargarFacturasRaw()" title="Recargar"><i class="bi bi-arrow-clockwise"></i></button>
+              <button class="btn-ghost-danger btn-sm" onclick="limpiarFacturasRaw()" title="Vaciar pendientes"><i class="bi bi-trash3"></i> Vaciar</button>
+            </div>
+          </div>
+
+          <div id="excelDropzone" class="excel-strip">
+            <div class="excel-info">
+              <i class="bi bi-file-earmark-excel-fill"></i>
+              <span id="fileNameLabel" class="excel-name">Arrastra tu Excel aquí o elige archivo...</span>
+            </div>
+            <div style="display:flex; gap:5px;">
+              <input type="file" id="excelInput" class="file-hidden" accept=".xlsx,.xls,.csv" />
+              <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('excelInput').click()"><i class="bi bi-folder2-open"></i> Elegir</button>
+              <button type="button" id="btnSubirExcel" class="btn-primary btn-sm" onclick="subirExcelRaw()"><i class="bi bi-cloud-arrow-up"></i> Cargar</button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="input-icon-wrap">
+              <i class="bi bi-search"></i>
+              <input type="text" id="rawSearch" placeholder="Buscar factura o cliente (Enter = agregar 1ª)..." oninput="renderRawTable()" />
+            </div>
+            <select id="rawZonaFilter" style="width:auto; max-width:165px;" onchange="renderRawTable()">
+              <option value="">Todas las rutas</option>
+            </select>
+            <button class="btn-primary btn-sm" onclick="agregarFiltradas()"><i class="bi bi-plus-lg"></i> Todas</button>
+          </div>
+
+          <div class="table-wrap-fixed">
+            <table class="fixed-table">
+              <thead>
+                <tr>
+                  <th style="width:38px; text-align:center;">+</th>
+                  <th>Factura · Cliente / Colonia</th>
+                  <th class="num" style="width:104px;">Importe / Kg</th>
+                </tr>
+              </thead>
+              <tbody id="rawTbody">
+                <tr><td colspan="3" class="empty-state"><i class="bi bi-inbox"></i>Sin facturas pendientes cargadas</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title"><i class="bi bi-list-ol"></i> Secuencia de Entrega <span id="rutaListCount" class="badge">0</span></h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-primary btn-sm" onclick="agregarFilaRapida()"><i class="bi bi-plus-lg"></i> Fila rápida</button>
+              <button class="btn-ghost-danger btn-sm" onclick="vaciarListaRuta()"><i class="bi bi-x-circle"></i> Limpiar</button>
+            </div>
+          </div>
+
+          <div class="hint-bar">
+            <span><i class="bi bi-grip-vertical"></i> Arrastra desde el número <strong>#</strong> para cambiar el orden</span>
+            <span id="rutaQuickKilos" style="font-weight:700; color:var(--primary);"></span>
+          </div>
+
+          <div id="rutaList" class="route-list">
+            <div class="route-empty">
+              <i class="bi bi-arrow-left-circle"></i>
+              Haz clic en las facturas de la izquierda o usa <strong>+ Fila rápida</strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="bi bi-clock-history"></i> Rutas Registradas <span id="rutasCount" class="badge">0</span></h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="input-icon-wrap" style="width:270px;">
+              <i class="bi bi-search"></i>
+              <input id="rutasSearch" type="text" placeholder="Buscar folio, chofer, unidad o fecha..." oninput="renderRutasGuardadas()" />
+            </div>
+            <button class="btn-outline btn-sm" onclick="cargarRutasRecientes()"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
+          </div>
+        </div>
+
+        <div class="table-wrap" style="max-height:360px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio</th>
+                <th>Fecha</th>
+                <th>Turno / Ruta</th>
+                <th>Unidad</th>
+                <th>Chofer</th>
+                <th>Auditor</th>
+                <th class="num">Facturas</th>
+                <th class="num">Kilos</th>
+                <th class="num">Importe</th>
+                <th>Estatus (Edición rápida)</th>
+                <th style="width:170px;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="recentTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARRA DE FILTROS COMPARTIDA (VISOR + NC) -->
+    <section id="filtrosVisorCard" class="card hidden">
+      <div class="filters-grid">
+        <div><label>Fecha Inicio</label><input id="fFechaIni" type="date" /></div>
+        <div><label>Fecha Fin</label><input id="fFechaFin" type="date" /></div>
+        <div id="fVendedorWrap"><label>Vendedor</label><select id="fVendedor" onchange="aplicarFiltrosLocales()"></select></div>
+        <div id="fEstatusWrap">
+          <label>Estatus Entrega</label>
+          <select id="fEstatus" onchange="aplicarFiltrosLocales()">
+            <option value="">Todos</option>
+            <option value="PENDIENTE">Pendiente en ruta</option>
+            <option value="ENTREGADO">Entregado</option>
+            <option value="NOTA_CREDITO">Nota de Crédito</option>
+            <option value="ENTREGA_PARCIAL">Entrega Parcial</option>
+            <option value="REENVIO">Reenvío</option>
+          </select>
+        </div>
+        <div>
+          <label>Búsqueda rápida</label>
+          <div class="input-icon-wrap">
+            <i class="bi bi-search"></i>
+            <input id="fSearch" type="text" placeholder="Factura, cliente, ruta, folio NC..." oninput="aplicarFiltrosLocales()" />
+          </div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btnConsultar" class="btn-primary" style="flex:1;" onclick="cargarDatosVisor()">
+            <i class="bi bi-arrow-repeat"></i> Consultar
+          </button>
+          <button id="btnOrden" class="btn-outline" title="Invertir orden de fechas" onclick="toggleOrden()">
+            <i class="bi bi-sort-down"></i> Recientes
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÓDULO 2: VISOR LOGÍSTICO -->
+    <div id="moduloVisor" class="hidden">
+      <section class="kpi-grid">
+        <div class="kpi"><span>Facturas</span><strong id="kTotal">0</strong></div>
+        <div class="kpi ok"><span>Entregadas</span><strong id="kEnt">0</strong></div>
+        <div class="kpi nc"><span>Con Nota de Crédito</span><strong id="kNC">0</strong></div>
+        <div class="kpi re"><span>Reenvíos</span><strong id="kReenv">0</strong></div>
+        <div class="kpi pe"><span>Pendientes</span><strong id="kPend">0</strong></div>
+        <div class="kpi"><span>Importe Filtrado</span><strong id="kImporte">$0.00</strong></div>
+      </section>
+
+      <div class="subtabs">
+        <button id="subBtnFacturas" class="subtab-btn active" onclick="cambiarSubTab('facturas')">
+          <i class="bi bi-file-earmark-text"></i> Facturas y Entregas <span id="cntFacturas" class="subtab-count">0</span>
+        </button>
+        <button id="subBtnReenvios" class="subtab-btn" onclick="cambiarSubTab('reenvios')">
+          <i class="bi bi-arrow-return-left"></i> Reenvíos <span id="cntReenvios" class="subtab-count">0</span>
+        </button>
+        <button id="subBtnRutas" class="subtab-btn" onclick="cambiarSubTab('rutas')">
+          <i class="bi bi-truck"></i> Rutas <span id="cntRutas" class="subtab-count">0</span>
+        </button>
+        <button id="subBtnMisNC" class="subtab-btn hidden" onclick="cambiarSubTab('mis_nc')">
+          <i class="bi bi-receipt"></i> Mis Notas de Crédito <span id="cntMisNC" class="subtab-count">0</span>
+        </button>
+      </div>
+
+      <section id="panelFacturas" class="card">
+        <div class="card-header">
+          <h2 class="card-title"><i class="bi bi-list-check"></i> Control de Facturas y Entregas</h2>
+          <button class="btn-success btn-sm" onclick="exportarExcelFacturas()"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Ruta</th><th>Chofer</th><th>Factura</th><th>Cliente / Colonia</th><th>Vendedor</th>
+                <th class="num">Importe</th><th>Estatus</th><th>Pago Real</th><th>Hora</th><th>Comentario</th><th>Evidencia</th><th>Nota de Crédito</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyFacturas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panelReenvios" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title"><i class="bi bi-arrow-return-left"></i> Facturas Marcadas para Reenvío</h2>
+          <button class="btn-success btn-sm" onclick="exportarExcelReenvios()"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Ruta</th><th>Chofer</th><th>Factura</th><th>Cliente / Colonia</th><th>Vendedor</th>
+                <th class="num">Importe</th><th>Hora</th><th>Motivo / Comentario</th><th>Evidencia</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyReenvios"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panelRutas" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title"><i class="bi bi-truck"></i> Resumen Operativo de Rutas</h2>
+          <button class="btn-success btn-sm" onclick="exportarExcelRutas()"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Folio Ruta</th><th>Turno</th><th>Unidad</th><th>Chofer</th><th>Auditor</th>
+                <th class="num">Avance</th><th class="num">Ent / NC / Reenv</th><th class="num">Kilos</th><th class="num">Importe</th><th>Estatus</th><th>Detalle</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyRutas"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="panelMisNC" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title"><i class="bi bi-receipt"></i> Notas de Crédito de Mis Clientes (Solo Lectura)</h2>
+          <button class="btn-success btn-sm" onclick="exportarExcelNC()"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio Oficial NC</th><th>Fecha</th><th>Estatus NC</th><th>Tipo</th><th>Factura</th><th>Cliente</th>
+                <th>Ruta / Chofer</th><th>Detalle / Productos</th><th>Evidencia</th><th>Consulta</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyMisNC"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- MÓDULO 3: NOTAS DE CRÉDITO -->
+    <div id="moduloNC" class="hidden">
+      <section class="kpi-grid cols-4">
+        <div class="kpi nc"><span>Pendientes de Revisión</span><strong id="kNcPend">0</strong></div>
+        <div class="kpi re"><span>En Proceso</span><strong id="kNcProc">0</strong></div>
+        <div class="kpi ok"><span>Aplicadas</span><strong id="kNcApl">0</strong></div>
+        <div class="kpi pe"><span>Rechazadas</span><strong id="kNcRech">0</strong></div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 class="card-title">
+              <i class="bi bi-receipt-cutoff"></i> Bandeja de Notas de Crédito
+              <span id="cntNCTotal" class="badge asignada">0</span>
+            </h2>
+            <select id="fNcEstatus" style="width:auto;" onchange="renderTablaNC()">
+              <option value="">Todos los estatus</option>
+              <option value="PENDIENTE_REVISION">Pendiente de revisión</option>
+              <option value="EN_PROCESO">En proceso</option>
+              <option value="APLICADA">Aplicada</option>
+              <option value="RECHAZADA">Rechazada</option>
+            </select>
+            <span id="badgeHistNC" class="badge en_proceso hidden">
+              <i class="bi bi-clock-history"></i> Pendientes de todas las fechas
+            </span>
+          </div>
+
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-warn btn-sm" onclick="cargarPendientesHistoricasNC()"><i class="bi bi-funnel"></i> Todas las pendientes</button>
+            <button class="btn-primary btn-sm" onclick="abrirModalNuevaNCManual()"><i class="bi bi-plus-circle"></i> Nueva NC manual</button>
+            <button class="btn-success btn-sm" onclick="exportarExcelNC()"><i class="bi bi-file-earmark-excel"></i> Exportar Excel</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Folio Oficial NC</th><th>Fecha</th><th>Estatus NC</th><th>Tipo</th><th>Factura</th><th>Cliente</th>
+                <th>Vendedor</th><th>Chofer / Ruta</th><th>Productos / Detalle</th><th>Evidencia</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyNC"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  </div>
+</div>
+
+<!-- 3. VISTA PÚBLICA QR PARA CLIENTES (SOLO CUANDO VIENE ?folio=...) -->
+<section id="publicQrView" class="hidden">
+  <div class="qr-wrap">
+    <div class="qr-top-brand">
+      <div class="qr-top-logo">
+        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10" alt="CY Alimentos" />
+      </div>
+      <div class="qr-top-title">
+        <h1>CY Alimentos</h1>
+        <p>Validación Oficial de Nota de Crédito</p>
+      </div>
+    </div>
+    <div class="qr-card">
+      <form id="qrBuscarForm" class="qr-search-strip">
+        <input id="qrFolioInput" type="text" placeholder="Ingresa folio (ej. NC-26-00001)" required autocomplete="off" />
+        <button type="submit" class="btn-primary"><i class="bi bi-search"></i> Validar</button>
+      </form>
+      <div id="qrContenido" class="qr-body"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MODALES -->
+<div id="ncModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-receipt-cutoff"></i> <span id="ncModalTitle">Nota de Crédito</span></h3>
+      <button class="btn-outline btn-icon" onclick="cerrarModalNC()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div id="ncModalInfo" class="info-grid"></div>
+
+    <div id="ncEditBody" class="hidden">
+      <label>Tipo de Nota de Crédito</label>
+      <div class="type-toggle">
+        <div id="btnTipoCompleta" class="type-btn" onclick="seleccionarTipoNC('COMPLETA')"><i class="bi bi-file-earmark-check"></i> Factura Completa</div>
+        <div id="btnTipoParcial" class="type-btn" onclick="seleccionarTipoNC('PARCIAL')"><i class="bi bi-list-ul"></i> Devolución Parcial (productos)</div>
+      </div>
+
+      <div id="boxCompleta" style="background:var(--success-soft); border:1px solid #86efac; color:#166534; padding:10px 12px; border-radius:9px; font-size:12.5px; margin-bottom:12px;">
+        Se registrará como <strong>FACTURA COMPLETA</strong> sobre el importe total de la factura sin requerir desglose de productos.
+      </div>
+
+      <div id="boxParcial" class="hidden" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:7px;">
+          <label style="margin:0;">Productos devueltos (captura manual)</label>
+          <button type="button" class="btn-primary btn-sm" onclick="agregarFilaProducto()"><i class="bi bi-plus-lg"></i> Agregar producto</button>
+        </div>
+        <div class="prod-head">
+          <span>Código (opc)</span><span>Descripción del producto *</span><span>Cant *</span><span>Motivo</span><span></span>
+        </div>
+        <div id="prodRowsContainer"></div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label>Estatus de Nota de Crédito</label>
+        <select id="ncEstatusSelect">
+          <option value="PENDIENTE_REVISION">PENDIENTE_REVISION</option>
+          <option value="EN_PROCESO">EN_PROCESO</option>
+          <option value="APLICADA">APLICADA</option>
+          <option value="RECHAZADA">RECHAZADA</option>
+        </select>
+      </div>
+
+      <div style="margin-bottom:14px;">
+        <label>Motivo / Observaciones Generales</label>
+        <textarea id="ncMotivoGeneral" rows="2"></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline btn-sm" onclick="abrirValidadorNCModal()"><i class="bi bi-qr-code"></i> Ver página QR</button>
+          <button type="button" class="btn-wa btn-sm" onclick="compartirNCWhatsApp()"><i class="bi bi-whatsapp"></i> Compartir cliente</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-outline" onclick="cerrarModalNC()">Cancelar</button>
+          <button type="button" id="btnGuardarNC" class="btn-success" onclick="guardarCambiosNC()"><i class="bi bi-check2-circle"></i> Guardar Nota de Crédito</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="ncReadBody" class="hidden">
+      <div id="ncReadContent" style="font-size:13px;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:16px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-outline btn-sm" onclick="abrirValidadorNCModal()"><i class="bi bi-qr-code"></i> Ver página QR</button>
+          <button type="button" class="btn-wa btn-sm" onclick="compartirNCWhatsApp()"><i class="bi bi-whatsapp"></i> Compartir cliente</button>
+        </div>
+        <button type="button" class="btn-primary" onclick="cerrarModalNC()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="manualNcModal" class="modal-backdrop hidden">
+  <div class="modal-box sm">
+    <div class="modal-head">
+      <h3><i class="bi bi-plus-circle"></i> Crear Nota de Crédito Manual</h3>
+      <button class="btn-outline btn-icon" onclick="cerrarModalNuevaNCManual()"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <p style="margin:0 0 10px; font-size:12.5px; color:var(--muted);">
+      Busca por número de factura o nombre del cliente para generar su folio oficial de Nota de Crédito:
+    </p>
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <input id="manualNcSearch" type="text" placeholder="Ej. CRA376766 o nombre del cliente..." />
+      <button type="button" class="btn-primary" onclick="buscarFacturasParaNC()"><i class="bi bi-search"></i> Buscar</button>
+    </div>
+    <div id="manualNcResults" style="max-height:340px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<div id="fotoModal" class="modal-backdrop hidden" onclick="if(event.target===this) cerrarModalFoto()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-image"></i> <span id="fotoModalTitle">Evidencia fotográfica</span></h3>
+      <div style="display:flex; gap:6px;">
+        <a id="fotoOpenLink" href="#" target="_blank" class="btn-link btn-outline btn-sm"><i class="bi bi-box-arrow-up-right"></i> Abrir en Drive</a>
+        <button class="btn-outline btn-icon" onclick="cerrarModalFoto()"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <div id="fotoModalBody"></div>
+  </div>
+</div>
+
+<div id="printArea"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const SUPABASE_URL = 'https://nuhywsdqbtjeupdumkjn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_c-8Jz5K29YqHtxGStgTevQ_tkG1oYtO';
+  const LOGO_URL = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let usuarioActual = null, perfilesMap = {}, choferes = [], vendedores = [], moduloActual = null, toastTimer = null;
+  let armadorCargado = false, facturasRaw = [], facturasEnRuta = [], rutasGuardadas = [];
+  let modoEdicion = false, folioEditando = null, originalesEdicion = [], dragFromIdx = null;
+  let visorCargado = false, visorDirty = false, rutasData = [], facturasFlat = [], facturasFiltradas = [], notasData = [];
+  let modoPendientesHistoricasNC = false, ordenAsc = false, subTabActual = 'facturas', ncActual = null, tipoNcModal = 'COMPLETA';
+  let comprobanteQrActual = null;
+
+  function showToast(msg, ok = true) {
+    const el = document.getElementById('toast');
+    el.innerHTML = `<i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'}"></i> <span>${esc(msg)}</span>`;
+    el.className = 'toast ' + (ok ? 'ok' : 'err');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+  }
+  function esc(str) { return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function norm(str) { return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function toNumber(val) { if (typeof val === 'number') return isNaN(val) ? 0 : val; const n = parseFloat(String(val || '0').replace(/[$,\s]/g, '')); return isNaN(n) ? 0 : n; }
+  function money(n, dec = 2) { return '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function formatNum(n, dec = 2) { return Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  function toLocalISODate(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  function formatFechaDMY(iso) { if (!iso) return ''; const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso); }
+  function formatHora(iso) { if (!iso) return '-'; const d = new Date(iso); return isNaN(d) ? '-' : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+  function formatHoraPrint(iso) { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); }
+  function pickCol(rn, aliases) { for (const a of aliases) { if (rn[a] !== undefined && rn[a] !== null && String(rn[a]).trim() !== '') return rn[a]; } return ''; }
+  function one(val) { return Array.isArray(val) ? (val[0] || null) : (val || null); }
+  function puedeEditarNC() { return usuarioActual && ['admin', 'cobranza'].includes(usuarioActual.rol); }
+  function labelRolCorto(rol) { return { admin: 'ADMIN', logistica: 'LOGÍSTICA', cobranza: 'COBRANZA', vendedor: 'VENDEDOR', auditor: 'AUDITOR' }[rol] || rol.toUpperCase(); }
+  function labelEstatusEntrega(st) { return { ENTREGADO: 'Entregado', NOTA_CREDITO: 'Nota de Crédito', ENTREGA_PARCIAL: 'Entrega Parcial', REENVIO: 'Reenvío', PENDIENTE: 'Pendiente' }[st] || 'Pendiente'; }
+  function estatusNcLegible(st) {
+    return {
+      PENDIENTE_REVISION: 'Registrada — Pendiente de revisión por Cobranza',
+      EN_PROCESO: 'En proceso por Crédito y Cobranza',
+      APLICADA: 'Nota de Crédito Aplicada',
+      RECHAZADA: 'Rechazada — Consultar con su asesor'
+    }[st] || st;
+  }
+  function urlValidador(folioNc) {
+    try { const u = new URL(window.location.href); u.search = ''; u.hash = ''; u.searchParams.set('folio', folioNc); return u.href; }
+    catch { return `?folio=${encodeURIComponent(folioNc)}`; }
+  }
+
+  // AUTENTICACIÓN
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnLogin');
+    const rawUser = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const email = rawUser.includes('@') ? rawUser.toLowerCase() : `${rawUser.toLowerCase()}@cya.local`;
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Verificando...';
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Ingresar a la Plataforma';
+    if (error) return showToast('Credenciales inválidas: ' + error.message, false);
+    await iniciarApp(data.user);
+  });
+
+  async function cerrarSesion() { await sb.auth.signOut(); location.reload(); }
+  async function verificarSesionInicial() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session?.user) await iniciarApp(session.user);
+  }
+
+  async function iniciarApp(user) {
+    const { data: perfil, error } = await sb.from('perfiles').select('id, codigo_empleado, nombre, rol, activo').eq('id', user.id).single();
+    if (error || !perfil || !perfil.activo) { await sb.auth.signOut(); return showToast('Tu usuario no tiene perfil activo.', false); }
+    if (!['admin', 'logistica', 'cobranza', 'vendedor', 'auditor'].includes(perfil.rol)) {
+      await sb.auth.signOut();
+      return showToast('Los choferes deben ingresar desde su app de entregas (choferes.html).', false);
+    }
+
+    usuarioActual = perfil;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userLabel').textContent = `${perfil.nombre} (${perfil.codigo_empleado})`;
+    document.getElementById('roleBadge').textContent = labelRolCorto(perfil.rol);
+
+    const hoy = new Date(), hace15 = new Date();
+    hace15.setDate(hoy.getDate() - 15);
+    document.getElementById('fFechaIni').value = toLocalISODate(hace15);
+    document.getElementById('fFechaFin').value = toLocalISODate(hoy);
+    document.getElementById('fechaRuta').value = toLocalISODate(hoy);
+    document.getElementById('elaboroRuta').value = perfil.nombre;
+    generarFolioSugerido();
+
+    const rol = perfil.rol;
+    document.getElementById('navArmador').classList.toggle('hidden', !['admin', 'logistica'].includes(rol));
+    document.getElementById('navVisor').classList.toggle('hidden', rol === 'cobranza');
+    document.getElementById('navNC').classList.toggle('hidden', !['admin', 'cobranza'].includes(rol));
+
+    if (rol === 'vendedor') {
+      document.getElementById('fVendedorWrap').classList.add('hidden');
+      document.getElementById('subBtnRutas').classList.add('hidden');
+      document.getElementById('subBtnMisNC').classList.remove('hidden');
+    }
+
+    await cargarCatalogosYPerfiles();
+
+    const pMod = new URLSearchParams(window.location.search).get('modulo');
+    if (rol === 'cobranza') await cambiarModulo('nc');
+    else if (rol === 'vendedor' || rol === 'auditor') await cambiarModulo('visor');
+    else if (rol === 'logistica') await cambiarModulo(pMod === 'visor' ? 'visor' : 'armador');
+    else await cambiarModulo(['armador', 'visor', 'nc'].includes(pMod) ? pMod : 'armador');
+  }
+
+  async function cargarCatalogosYPerfiles() {
+    const { data, error } = await sb.from('perfiles').select('id, codigo_empleado, nombre, rol, activo').order('nombre');
+    if (error) return showToast('Error cargando perfiles: ' + error.message, false);
+    perfilesMap = {}; choferes = []; vendedores = [];
+    for (const p of (data || [])) {
+      perfilesMap[p.id] = p;
+      if (p.activo && p.rol === 'chofer') choferes.push(p);
+      if (p.activo && p.rol === 'vendedor') vendedores.push(p);
+    }
+    document.getElementById('choferSelect').innerHTML = '<option value="">-- Selecciona chofer --</option>' +
+      choferes.map(c => `<option value="${esc(c.id)}">${esc(c.nombre)} (${esc(c.codigo_empleado)})</option>`).join('');
+    document.getElementById('fVendedor').innerHTML = '<option value="">Todos los vendedores</option>' +
+      vendedores.map(v => `<option value="${esc(v.id)}">${esc(v.nombre)} (${esc(v.codigo_empleado)})</option>`).join('');
+  }
+
+  async function cambiarModulo(mod) {
+    const rol = usuarioActual?.rol;
+    if (mod === 'armador' && !['admin', 'logistica'].includes(rol)) return;
+    if (mod === 'nc' && !['admin', 'cobranza'].includes(rol)) return;
+    if (mod === 'visor' && rol === 'cobranza') return;
+
+    moduloActual = mod;
+    document.getElementById('moduloArmador').classList.toggle('hidden', mod !== 'armador');
+    document.getElementById('filtrosVisorCard').classList.toggle('hidden', mod === 'armador');
+    document.getElementById('moduloVisor').classList.toggle('hidden', mod !== 'visor');
+    document.getElementById('moduloNC').classList.toggle('hidden', mod !== 'nc');
+    document.getElementById('navArmador').classList.toggle('active', mod === 'armador');
+    document.getElementById('navVisor').classList.toggle('active', mod === 'visor');
+    document.getElementById('navNC').classList.toggle('active', mod === 'nc');
+    document.getElementById('fEstatusWrap').classList.toggle('hidden', mod === 'nc');
+
+    const titulos = {
+      armador: ['Armador de Hojas de Ruta', 'Gestión de Tráfico y Logística'],
+      visor: rol === 'vendedor'
+        ? ['Portal de Ventas (Solo Lectura)', 'Seguimiento de entregas y notas de crédito de tus clientes']
+        : ['Visor Logístico', 'Seguimiento de entregas, reenvíos y rutas'],
+      nc: ['Crédito y Cobranza — Notas de Crédito', 'Atención, seguimiento y comprobantes QR oficiales']
+    };
+    document.getElementById('headerTitle').textContent = titulos[mod][0];
+    document.getElementById('headerSubtitle').textContent = titulos[mod][1];
+
+    if (mod === 'armador' && !armadorCargado) {
+      armadorCargado = true;
+      await Promise.all([cargarFacturasRaw(), cargarRutasRecientes()]);
+    } else if ((mod === 'visor' || mod === 'nc') && (!visorCargado || visorDirty)) {
+      visorCargado = true;
+      visorDirty = false;
+      await cargarDatosVisor();
+    }
+  }
+
+  // MÓDULO 1: ARMADOR
+  function generarFolioSugerido() {
+    if (modoEdicion) return;
+    const now = new Date();
+    document.getElementById('folioRuta').value = `L-${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}${Math.floor(10 + Math.random() * 89)}`;
+  }
+  function toggleEquipoDrawer() {
+    const isHidden = document.getElementById('equipoDrawer').classList.toggle('hidden');
+    document.getElementById('eqChevron').className = isHidden ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+  }
+  document.getElementById('rawSearch').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const lista = obtenerRawFiltradas();
+      if (lista.length) { agregarARuta(lista[0].id); e.target.value = ''; renderRawTable(); }
+    }
+  });
+
+  const excelInput = document.getElementById('excelInput');
+  const dropzone = document.getElementById('excelDropzone');
+  excelInput.addEventListener('change', () => {
+    const file = excelInput.files[0];
+    document.getElementById('fileNameLabel').textContent = file ? `Listo: ${file.name}` : 'Arrastra tu Excel aquí o elige archivo...';
+  });
+  ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('dragover'); }));
+  ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('dragover'); }));
+  dropzone.addEventListener('drop', (e) => {
+    const files = e.dataTransfer?.files;
+    if (files?.length) { excelInput.files = files; document.getElementById('fileNameLabel').textContent = `Listo: ${files[0].name}`; }
+  });
+
+  function buscarVendedorIdPorNombre(nombreExcel) {
+    if (!nombreExcel) return null;
+    const b = norm(nombreExcel);
+    const m = vendedores.find(v => norm(v.nombre) === b || norm(v.codigo_empleado) === b);
+    return m ? m.id : null;
+  }
+
+  async function subirExcelRaw() {
+    const file = excelInput.files[0];
+    if (!file) return showToast('Selecciona o arrastra primero un archivo Excel o CSV.', false);
+    const btn = document.getElementById('btnSubirExcel');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i>';
+    try {
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      if (!rows.length) return showToast('El archivo no contiene filas.', false);
+
+      const mapaUnico = new Map();
+      for (const r of rows) {
+        const rn = {};
+        for (const [k, v] of Object.entries(r)) rn[norm(k).replace(/[^a-z0-9]/g, '')] = v;
+        const factura = String(pickCol(rn, ['movid'])).trim();
+        const razon = String(pickCol(rn, ['nombrecliente', 'nombrecortocliente'])).trim();
+        if (!factura || !razon) continue;
+        const pesoCalc = toNumber(pickCol(rn, ['pesototalcalculado']));
+        const pesoOrig = toNumber(pickCol(rn, ['pesooriginalventa']));
+        mapaUnico.set(factura, {
+          factura, razon_social: razon,
+          sucursal_colonia: String(pickCol(rn, ['colonia'])).trim() || null,
+          zona: String(pickCol(rn, ['ruta'])).trim() || null,
+          vendedor_nombre: String(pickCol(rn, ['agente', 'vendedor', 'vendedornombre'])).trim() || null,
+          metodo_pago: String(pickCol(rn, ['condicionpago'])).trim() || 'CONTADO',
+          importe: toNumber(pickCol(rn, ['preciototal'])),
+          kilos: pesoCalc > 0 ? pesoCalc : pesoOrig,
+          bultos: toNumber(pickCol(rn, ['totalcajas'])),
+          asignada: false, folio_ruta_asignado: null
+        });
+      }
+      const payload = Array.from(mapaUnico.values());
+      if (!payload.length) return showToast('No se encontraron filas válidas con MovID y Nombre_Cliente.', false);
+      const { error } = await sb.from('facturas_raw').upsert(payload, { onConflict: 'factura' });
+      if (error) return showToast('Error al subir a Supabase: ' + error.message, false);
+
+      excelInput.value = '';
+      document.getElementById('fileNameLabel').textContent = 'Arrastra tu Excel aquí o elige archivo...';
+      showToast(`Se cargaron ${payload.length} facturas en pendientes.`);
+      await cargarFacturasRaw();
+    } catch (err) { showToast('Error leyendo el Excel: ' + err.message, false); }
+    finally { btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Cargar'; }
+  }
+
+  async function cargarFacturasRaw() {
+    const { data, error } = await sb.from('facturas_raw').select('*').eq('asignada', false).order('zona', { ascending: true }).order('razon_social', { ascending: true });
+    if (error) return showToast('Error leyendo pendientes: ' + error.message, false);
+    facturasRaw = data || [];
+    actualizarFiltroZonas();
+    renderRawTable();
+  }
+
+  function actualizarFiltroZonas() {
+    const sel = document.getElementById('rawZonaFilter'), actual = sel.value;
+    const zonas = [...new Set(facturasRaw.map(f => (f.zona || '').trim()).filter(Boolean))].sort();
+    sel.innerHTML = '<option value="">Todas las rutas (' + zonas.length + ')</option>' +
+      zonas.map(z => `<option value="${esc(z)}" ${z === actual ? 'selected' : ''}>${esc(z)}</option>`).join('');
+  }
+
+  async function limpiarFacturasRaw() {
+    if (!confirm('¿Vaciar todas las facturas pendientes de DB_Facturas_Raw?')) return;
+    const { error } = await sb.from('facturas_raw').delete().eq('asignada', false);
+    if (error) return showToast('Error al vaciar: ' + error.message, false);
+    facturasRaw = [];
+    if (!modoEdicion) facturasEnRuta = [];
+    actualizarFiltroZonas(); renderRawTable(); renderRutaList();
+    showToast('Facturas pendientes vaciadas.');
+  }
+
+  function obtenerRawFiltradas() {
+    const q = norm(document.getElementById('rawSearch').value);
+    const zonaSel = document.getElementById('rawZonaFilter').value;
+    const ya = new Set(facturasEnRuta.map(f => norm(f.factura)).filter(Boolean));
+    return facturasRaw.filter(f => {
+      if (ya.has(norm(f.factura))) return false;
+      if (zonaSel && (f.zona || '').trim() !== zonaSel) return false;
+      if (!q) return true;
+      return norm(`${f.factura} ${f.razon_social} ${f.sucursal_colonia} ${f.zona} ${f.metodo_pago} ${f.vendedor_nombre}`).includes(q);
+    });
+  }
+
+  function renderRawTable() {
+    const lista = obtenerRawFiltradas();
+    document.getElementById('rawCount').textContent = lista.length;
+    const tbody = document.getElementById('rawTbody');
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="3" class="empty-state"><i class="bi bi-inbox"></i>No hay facturas pendientes con este filtro</td></tr>';
+      return;
+    }
+    tbody.innerHTML = lista.map(f => {
+      const esCred = norm(f.metodo_pago).includes('cred');
+      return `
+        <tr class="raw-row" onclick="agregarARuta(${f.id})" title="Clic para agregar ${esc(f.factura)} a la ruta">
+          <td style="text-align:center;"><span class="add-dot"><i class="bi bi-plus"></i></span></td>
+          <td>
+            <div class="cell-meta-row">
+              <span class="fac-code">${esc(f.factura)}</span>
+              ${f.zona ? `<span class="mini-tag" title="${esc(f.zona)}">${esc(f.zona)}</span>` : ''}
+              <span class="mini-tag ${esCred ? 'credito' : 'pago'}">${esc(f.metodo_pago || 'CONTADO')}</span>
+            </div>
+            <div class="cell-main" title="${esc(f.razon_social)}">${esc(f.razon_social)}</div>
+            <div class="cell-sub" title="${esc(f.sucursal_colonia || '')}">${esc(f.sucursal_colonia || 'Sin colonia')}</div>
+          </td>
+          <td class="num">
+            <div class="cell-main">${money(f.importe)}</div>
+            <div class="cell-sub">${Number(f.kilos || 0).toFixed(1)} kg · ${Number(f.bultos || 0)} b</div>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function agregarARuta(rawId) {
+    const f = facturasRaw.find(x => x.id === rawId);
+    if (!f) return;
+    if (facturasEnRuta.some(x => norm(x.factura) === norm(f.factura))) return showToast(`La factura ${f.factura} ya está en esta ruta.`, false);
+    const vendId = buscarVendedorIdPorNombre(f.vendedor_nombre);
+    const vendObj = vendedores.find(v => v.id === vendId);
+    facturasEnRuta.push({
+      db_id: null, raw_id: f.id, factura: f.factura, razon_social: f.razon_social,
+      sucursal_colonia: f.sucursal_colonia || '', zona: f.zona || '',
+      vendedor_id: vendId, vendedor_nombre: vendObj ? vendObj.nombre : (f.vendedor_nombre || ''),
+      metodo_pago: f.metodo_pago || 'CONTADO', importe: toNumber(f.importe), kilos: toNumber(f.kilos), bultos: toNumber(f.bultos)
+    });
+    renderRawTable(); renderRutaList();
+  }
+
+  function agregarFiltradas() {
+    const lista = obtenerRawFiltradas();
+    if (!lista.length) return showToast('No hay facturas filtradas para agregar.', false);
+    lista.forEach(f => agregarARuta(f.id));
+    showToast(`Se agregaron ${lista.length} factura(s) a la hoja.`);
+  }
+
+  function agregarFilaRapida() {
+    facturasEnRuta.push({
+      db_id: null, raw_id: null, factura: '', razon_social: '', sucursal_colonia: '',
+      zona: '', vendedor_id: null, vendedor_nombre: '', metodo_pago: 'CONTADO', importe: 0, kilos: 0, bultos: 0
+    });
+    renderRutaList();
+    const cards = document.querySelectorAll('#rutaList .rcard');
+    const last = cards[cards.length - 1];
+    if (last) { last.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); last.querySelector('.inp-factura')?.focus(); }
+  }
+
+  function vaciarListaRuta() { if (!facturasEnRuta.length || !confirm('¿Quitar todas las facturas de la hoja actual?')) return; facturasEnRuta = []; renderRawTable(); renderRutaList(); }
+  function quitarDeRuta(idx) { facturasEnRuta.splice(idx, 1); renderRawTable(); renderRutaList(); }
+  function actualizarCampoFila(idx, campo, valor) { if (!facturasEnRuta[idx]) return; facturasEnRuta[idx][campo] = ['importe','kilos','bultos'].includes(campo) ? toNumber(valor) : valor; actualizarKPIsArmador(); }
+  function cambiarVendedorFila(idx, vendedorId) { const v = vendedores.find(x => x.id === vendedorId); facturasEnRuta[idx].vendedor_id = v ? v.id : null; facturasEnRuta[idx].vendedor_nombre = v ? v.nombre : ''; }
+  function habilitarArrastre(el) { el.closest('.rcard').draggable = true; }
+  function deshabilitarArrastre(el) { el.closest('.rcard').draggable = false; }
+  function onCardDragStart(e, idx) { dragFromIdx = idx; e.currentTarget.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; }
+  function onCardDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over'); }
+  function onCardDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+  function onCardDrop(e, targetIdx) {
+    e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+    if (dragFromIdx === null || dragFromIdx === targetIdx) return;
+    const [moved] = facturasEnRuta.splice(dragFromIdx, 1);
+    facturasEnRuta.splice(targetIdx, 0, moved);
+    dragFromIdx = null; renderRutaList();
+  }
+  function onCardDragEnd(e) { e.currentTarget.classList.remove('dragging'); e.currentTarget.draggable = false; dragFromIdx = null; }
+
+  function renderRutaList() {
+    document.getElementById('rutaListCount').textContent = facturasEnRuta.length;
+    const cont = document.getElementById('rutaList');
+    if (!facturasEnRuta.length) {
+      cont.innerHTML = `<div class="route-empty"><i class="bi bi-arrow-left-circle"></i>Haz clic en las facturas de la izquierda o usa <strong>+ Fila rápida</strong></div>`;
+      actualizarKPIsArmador(); return;
+    }
+    cont.innerHTML = facturasEnRuta.map((f, i) => {
+      const opcionesVend = '<option value="">Sin asignar</option>' +
+        vendedores.map(v => `<option value="${esc(v.id)}" ${v.id === f.vendedor_id ? 'selected' : ''}>${esc(v.nombre)}</option>`).join('');
+      return `
+        <div class="rcard" draggable="false" ondragstart="onCardDragStart(event,${i})" ondragover="onCardDragOver(event)" ondragleave="onCardDragLeave(event)" ondrop="onCardDrop(event,${i})" ondragend="onCardDragEnd(event)">
+          <div class="rcard-handle" title="Arrastra desde aquí para reordenar" onmousedown="habilitarArrastre(this)" onmouseup="deshabilitarArrastre(this)">
+            <span class="rcard-num">${i + 1}</span><i class="bi bi-grip-vertical"></i>
+          </div>
+          <div class="rcard-body">
+            <div class="rcard-row-top">
+              <div class="rf"><span class="rf-lbl">Factura *</span><input class="rf-in fac inp-factura" type="text" value="${esc(f.factura)}" placeholder="MovID" oninput="actualizarCampoFila(${i},'factura',this.value)" onchange="renderRawTable()" /></div>
+              <div class="rf"><span class="rf-lbl">Pago</span><input class="rf-in pago" list="pagosList" type="text" value="${esc(f.metodo_pago)}" placeholder="CONTADO" oninput="actualizarCampoFila(${i},'metodo_pago',this.value)" /></div>
+              <div class="rf f-zona"><span class="rf-lbl">Localidad / Zona</span><input class="rf-in" type="text" value="${esc(f.zona || '')}" placeholder="Zona o ruta" oninput="actualizarCampoFila(${i},'zona',this.value)" /></div>
+              <button type="button" class="btn-del-card" title="Eliminar factura de la ruta" onclick="quitarDeRuta(${i})"><i class="bi bi-trash3"></i></button>
+            </div>
+            <div class="rcard-row-mid">
+              <div class="rf"><span class="rf-lbl">Cliente / Razón Social *</span><input class="rf-in razon" type="text" value="${esc(f.razon_social)}" placeholder="Nombre del cliente" oninput="actualizarCampoFila(${i},'razon_social',this.value)" /></div>
+              <div class="rf"><span class="rf-lbl">Sucursal / Colonia</span><input class="rf-in" type="text" value="${esc(f.sucursal_colonia || '')}" placeholder="Colonia" oninput="actualizarCampoFila(${i},'sucursal_colonia',this.value)" /></div>
+            </div>
+            <div class="rcard-row-bot">
+              <div class="rf"><span class="rf-lbl">Vendedor</span><select class="rf-in" onchange="cambiarVendedorFila(${i},this.value)">${opcionesVend}</select></div>
+              <div class="rf"><span class="rf-lbl">Importe</span><div class="rf-unit-box"><span>$</span><input class="no-spin" type="number" step="0.01" min="0" value="${Number(f.importe || 0)}" oninput="actualizarCampoFila(${i},'importe',this.value)" /></div></div>
+              <div class="rf"><span class="rf-lbl">Kilos</span><div class="rf-unit-box"><input class="no-spin" type="number" step="0.1" min="0" value="${Number(f.kilos || 0)}" oninput="actualizarCampoFila(${i},'kilos',this.value)" /><span>kg</span></div></div>
+              <div class="rf"><span class="rf-lbl">Bultos</span><div class="rf-unit-box"><input class="no-spin" type="number" step="1" min="0" value="${Number(f.bultos || 0)}" oninput="actualizarCampoFila(${i},'bultos',this.value)" /><span>b</span></div></div>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+    actualizarKPIsArmador();
+  }
+
+  function actualizarKPIsArmador() {
+    const clientesUnicos = new Set(facturasEnRuta.map(f => norm(f.razon_social)).filter(Boolean));
+    const puntosUnicos = new Set(facturasEnRuta.filter(f => norm(f.razon_social)).map(f => norm(f.razon_social + '|' + (f.sucursal_colonia || ''))));
+    const kilos = facturasEnRuta.reduce((s, f) => s + toNumber(f.kilos), 0);
+    const bultos = facturasEnRuta.reduce((s, f) => s + toNumber(f.bultos), 0);
+    const importe = facturasEnRuta.reduce((s, f) => s + toNumber(f.importe), 0);
+    document.getElementById('kpiFacturas').textContent = facturasEnRuta.length;
+    document.getElementById('kpiClientes').textContent = clientesUnicos.size;
+    document.getElementById('kpiPuntos').textContent = puntosUnicos.size;
+    document.getElementById('kpiKilos').textContent = kilos.toFixed(2);
+    document.getElementById('kpiBultos').textContent = bultos;
+    document.getElementById('kpiImporte').textContent = money(importe);
+    document.getElementById('rutaQuickKilos').textContent = facturasEnRuta.length ? `${kilos.toFixed(1)} kg · ${bultos} bultos` : '';
+  }
+
+  async function editarRuta(folio) {
+    const { data: ruta, error: errR } = await sb.from('rutas').select('*').eq('folio_ruta', folio).single();
+    if (errR || !ruta) return showToast('No se pudo cargar la ruta: ' + (errR?.message || ''), false);
+    const { data: detalle, error: errD } = await sb.from('ruta_facturas').select('*').eq('folio_ruta', folio).order('orden', { ascending: true });
+    if (errD) return showToast('Error cargando registros: ' + errD.message, false);
+
+    modoEdicion = true; folioEditando = folio;
+    originalesEdicion = (detalle || []).map(d => ({ id: d.id, factura: d.factura }));
+    document.getElementById('folioRuta').value = ruta.folio_ruta;
+    document.getElementById('folioRuta').disabled = true;
+    document.getElementById('fechaRuta').value = ruta.fecha || toLocalISODate();
+    const turnoSel = document.getElementById('turnoRuta');
+    if (ruta.turno && ![...turnoSel.options].some(o => o.value === ruta.turno)) {
+      const opt = document.createElement('option'); opt.value = ruta.turno; opt.textContent = ruta.turno; turnoSel.appendChild(opt);
+    }
+    turnoSel.value = ruta.turno || 'LOCAL MATUTINA';
+    document.getElementById('estatusRuta').value = ruta.estatus_ruta || 'ASIGNADA';
+    document.getElementById('choferSelect').value = ruta.chofer_id || '';
+    document.getElementById('unidadRuta').value = ruta.unidad || '';
+    document.getElementById('auxiliarRuta').value = ruta.auxiliar || '';
+    document.getElementById('auditorRuta').value = ruta.auditor_nombre || '';
+    document.getElementById('elaboroRuta').value = ruta.elaboro || usuarioActual.nombre;
+    document.getElementById('eqDiablitos').value = ruta.diablitos || 0;
+    document.getElementById('eqTerminal').value = ruta.terminal || 0;
+    document.getElementById('eqPatin').value = ruta.patin || 0;
+    document.getElementById('eqTarAzules').value = ruta.tarimas_azules || 0;
+    document.getElementById('eqTarCafes').value = ruta.tarimas_cafes || 0;
+
+    facturasEnRuta = (detalle || []).map(d => ({
+      db_id: d.id, raw_id: null, factura: d.factura || '', razon_social: d.razon_social || '',
+      sucursal_colonia: d.sucursal_colonia || '', zona: d.zona || '',
+      vendedor_id: d.vendedor_id, vendedor_nombre: d.vendedor_nombre || '',
+      metodo_pago: d.metodo_pago || 'CONTADO', importe: toNumber(d.importe), kilos: toNumber(d.kilos), bultos: toNumber(d.bultos)
+    }));
+
+    document.getElementById('editBanner').classList.remove('hidden');
+    document.getElementById('editBannerText').textContent = `Modo edición activo — Ruta ${folio}`;
+    document.getElementById('tituloPanelRuta').innerHTML = `<i class="bi bi-pencil-square"></i> Editando Ruta ${esc(folio)}`;
+    document.getElementById('btnGuardarRuta').innerHTML = '<i class="bi bi-check2-circle"></i> Guardar Cambios';
+    document.getElementById('btnNuevoFolio').classList.add('hidden');
+    renderRawTable(); renderRutaList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function cancelarEdicion() {
+    modoEdicion = false; folioEditando = null; originalesEdicion = []; facturasEnRuta = [];
+    document.getElementById('folioRuta').disabled = false;
+    document.getElementById('fechaRuta').value = toLocalISODate();
+    document.getElementById('turnoRuta').value = 'LOCAL MATUTINA';
+    document.getElementById('estatusRuta').value = 'ASIGNADA';
+    document.getElementById('choferSelect').value = '';
+    document.getElementById('unidadRuta').value = '';
+    document.getElementById('auxiliarRuta').value = '';
+    document.getElementById('auditorRuta').value = '';
+    document.getElementById('elaboroRuta').value = usuarioActual?.nombre || '';
+    ['eqDiablitos','eqTerminal','eqPatin','eqTarAzules','eqTarCafes'].forEach(id => document.getElementById(id).value = 0);
+    ['ctrlTel','ctrlPoliza','ctrlTarjeta','ctrlVitafilm'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('editBanner').classList.add('hidden');
+    document.getElementById('tituloPanelRuta').innerHTML = '<i class="bi bi-clipboard2-check"></i> Datos de la Hoja de Ruta';
+    document.getElementById('btnGuardarRuta').innerHTML = '<i class="bi bi-check2-circle"></i> Guardar Ruta';
+    document.getElementById('btnNuevoFolio').classList.remove('hidden');
+    generarFolioSugerido(); renderRawTable(); renderRutaList();
+  }
+
+  async function guardarHojaRuta() {
+    const folio = document.getElementById('folioRuta').value.trim();
+    const fecha = document.getElementById('fechaRuta').value;
+    const choferId = document.getElementById('choferSelect').value;
+    const unidad = document.getElementById('unidadRuta').value.trim();
+    if (!folio) return showToast('Ingresa un Folio de Ruta.', false);
+    if (!choferId) return showToast('Selecciona un chofer de la lista.', false);
+    if (!unidad) return showToast('Indica la unidad asignada.', false);
+    if (!facturasEnRuta.length) return showToast('Agrega al menos una factura a la ruta.', false);
+
+    const vistas = new Set();
+    for (let i = 0; i < facturasEnRuta.length; i++) {
+      const f = facturasEnRuta[i];
+      const fac = String(f.factura || '').trim(), raz = String(f.razon_social || '').trim();
+      if (!fac || !raz) return showToast(`Tarjeta #${i + 1}: falta capturar Factura o Razón Social.`, false);
+      const key = norm(fac);
+      if (vistas.has(key)) return showToast(`La factura ${fac} está duplicada en esta ruta.`, false);
+      vistas.add(key); f.factura = fac; f.razon_social = raz;
+    }
+
+    const choferObj = choferes.find(c => c.id === choferId);
+    const btn = document.getElementById('btnGuardarRuta');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Guardando...';
+    try {
+      const clientesUnicos = new Set(facturasEnRuta.map(f => norm(f.razon_social)));
+      const puntosUnicos = new Set(facturasEnRuta.map(f => norm(f.razon_social + '|' + (f.sucursal_colonia || ''))));
+      const kilosTotal = facturasEnRuta.reduce((s, f) => s + toNumber(f.kilos), 0);
+      const bultosTotal = facturasEnRuta.reduce((s, f) => s + toNumber(f.bultos), 0);
+      const importeTotal = facturasEnRuta.reduce((s, f) => s + toNumber(f.importe), 0);
+      const costoKilo = kilosTotal > 0 ? Number((importeTotal / kilosTotal).toFixed(3)) : 0;
+
+      const headerData = {
+        fecha, turno: document.getElementById('turnoRuta').value, unidad,
+        chofer_id: choferObj.id, chofer_nombre: choferObj.nombre,
+        auxiliar: document.getElementById('auxiliarRuta').value.trim() || null,
+        auditor_nombre: document.getElementById('auditorRuta').value.trim() || null,
+        elaboro: document.getElementById('elaboroRuta').value.trim() || usuarioActual.nombre,
+        facturas_total: facturasEnRuta.length, clientes_total: clientesUnicos.size,
+        puntos_entrega: puntosUnicos.size, kilos_total: kilosTotal, bultos_total: bultosTotal,
+        importe_total: importeTotal, costo_kilo: costoKilo,
+        diablitos: parseInt(document.getElementById('eqDiablitos').value, 10) || 0,
+        terminal: parseInt(document.getElementById('eqTerminal').value, 10) || 0,
+        patin: parseInt(document.getElementById('eqPatin').value, 10) || 0,
+        tarimas_azules: parseInt(document.getElementById('eqTarAzules').value, 10) || 0,
+        tarimas_cafes: parseInt(document.getElementById('eqTarCafes').value, 10) || 0,
+        estatus_ruta: document.getElementById('estatusRuta').value
+      };
+
+      if (!modoEdicion) {
+        const { error: errRuta } = await sb.from('rutas').insert([{ folio_ruta: folio, ...headerData }]);
+        if (errRuta) throw new Error('Encabezado: ' + errRuta.message);
+        const detallePayload = facturasEnRuta.map((f, idx) => ({
+          folio_ruta: folio, orden: idx + 1, factura: f.factura, razon_social: f.razon_social,
+          sucursal_colonia: String(f.sucursal_colonia || '').trim() || null,
+          zona: String(f.zona || '').trim() || null,
+          vendedor_id: f.vendedor_id || null, vendedor_nombre: f.vendedor_nombre || null,
+          metodo_pago: String(f.metodo_pago || '').trim() || 'CONTADO',
+          importe: toNumber(f.importe), kilos: toNumber(f.kilos), bultos: toNumber(f.bultos)
+        }));
+        const { error: errDet } = await sb.from('ruta_facturas').insert(detallePayload);
+        if (errDet) { await sb.from('rutas').delete().eq('folio_ruta', folio); throw new Error('Detalle: ' + errDet.message); }
+        const rawIds = facturasEnRuta.map(f => f.raw_id).filter(Boolean);
+        if (rawIds.length) await sb.from('facturas_raw').update({ asignada: true, folio_ruta_asignado: folio }).in('id', rawIds);
+        showToast(`Hoja de ruta ${folio} guardada correctamente.`);
+      } else {
+        const { error: errUpdR } = await sb.from('rutas').update(headerData).eq('folio_ruta', folioEditando);
+        if (errUpdR) throw new Error('Encabezado: ' + errUpdR.message);
+
+        const idsActuales = new Set(facturasEnRuta.filter(f => f.db_id).map(f => f.db_id));
+        const eliminados = originalesEdicion.filter(o => !idsActuales.has(o.id));
+        if (eliminados.length) {
+          const delIds = eliminados.map(e => e.id);
+          await sb.from('notas_credito').delete().in('ruta_factura_id', delIds);
+          const { error: errDel } = await sb.from('ruta_facturas').delete().in('id', delIds);
+          if (errDel) throw new Error('Al quitar registros: ' + errDel.message);
+          await sb.from('facturas_raw').update({ asignada: false, folio_ruta_asignado: null })
+            .eq('folio_ruta_asignado', folioEditando).in('factura', eliminados.map(e => e.factura));
+        }
+
+        for (let i = 0; i < facturasEnRuta.length; i++) {
+          const f = facturasEnRuta[i];
+          if (!f.db_id) continue;
+          const { error: errRow } = await sb.from('ruta_facturas').update({
+            orden: i + 1, factura: f.factura, razon_social: f.razon_social,
+            sucursal_colonia: String(f.sucursal_colonia || '').trim() || null,
+            zona: String(f.zona || '').trim() || null,
+            vendedor_id: f.vendedor_id || null, vendedor_nombre: f.vendedor_nombre || null,
+            metodo_pago: String(f.metodo_pago || '').trim() || 'CONTADO',
+            importe: toNumber(f.importe), kilos: toNumber(f.kilos), bultos: toNumber(f.bultos)
+          }).eq('id', f.db_id);
+          if (errRow) throw new Error(`Al actualizar factura ${f.factura}: ` + errRow.message);
+        }
+
+        const nuevos = facturasEnRuta.map((f, idx) => ({ f, orden: idx + 1 })).filter(item => !item.f.db_id);
+        if (nuevos.length) {
+          const { error: errIns } = await sb.from('ruta_facturas').insert(nuevos.map(({ f, orden }) => ({
+            folio_ruta: folioEditando, orden, factura: f.factura, razon_social: f.razon_social,
+            sucursal_colonia: String(f.sucursal_colonia || '').trim() || null,
+            zona: String(f.zona || '').trim() || null,
+            vendedor_id: f.vendedor_id || null, vendedor_nombre: f.vendedor_nombre || null,
+            metodo_pago: String(f.metodo_pago || '').trim() || 'CONTADO',
+            importe: toNumber(f.importe), kilos: toNumber(f.kilos), bultos: toNumber(f.bultos)
+          })));
+          if (errIns) throw new Error('Al agregar nuevos registros: ' + errIns.message);
+          const rawIdsNuevos = nuevos.map(({ f }) => f.raw_id).filter(Boolean);
+          if (rawIdsNuevos.length) await sb.from('facturas_raw').update({ asignada: true, folio_ruta_asignado: folioEditando }).in('id', rawIdsNuevos);
+        }
+        showToast(`Cambios guardados en la ruta ${folioEditando}.`);
+      }
+
+      visorDirty = true; cancelarEdicion();
+      await Promise.all([cargarFacturasRaw(), cargarRutasRecientes()]);
+    } catch (err) { showToast('Error al guardar: ' + err.message, false); }
+    finally { btn.disabled = false; btn.innerHTML = modoEdicion ? '<i class="bi bi-check2-circle"></i> Guardar Cambios' : '<i class="bi bi-check2-circle"></i> Guardar Ruta'; }
+  }
+
+  async function cargarRutasRecientes() {
+    const { data, error } = await sb.from('rutas')
+      .select('folio_ruta, fecha, turno, unidad, chofer_nombre, auditor_nombre, facturas_total, kilos_total, importe_total, estatus_ruta')
+      .order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(60);
+    if (error) return showToast('Error cargando rutas: ' + error.message, false);
+    rutasGuardadas = data || [];
+    renderRutasGuardadas();
+  }
+
+  async function cambiarEstatusRapido(folio, nuevoEstatus, selEl) {
+    const { error } = await sb.from('rutas').update({ estatus_ruta: nuevoEstatus }).eq('folio_ruta', folio);
+    if (error) { showToast('No se pudo actualizar estatus: ' + error.message, false); return cargarRutasRecientes(); }
+    const r = rutasGuardadas.find(x => x.folio_ruta === folio);
+    if (r) r.estatus_ruta = nuevoEstatus;
+    selEl.className = 'status-select ' + nuevoEstatus.toLowerCase();
+    if (modoEdicion && folioEditando === folio) document.getElementById('estatusRuta').value = nuevoEstatus;
+    visorDirty = true;
+    showToast(`Estatus de ${folio} actualizado a ${nuevoEstatus}.`);
+  }
+
+  function renderRutasGuardadas() {
+    const q = norm(document.getElementById('rutasSearch').value);
+    const lista = rutasGuardadas.filter(r => !q || norm(`${r.folio_ruta} ${r.fecha} ${r.unidad} ${r.chofer_nombre} ${r.auditor_nombre} ${r.estatus_ruta}`).includes(q));
+    document.getElementById('rutasCount').textContent = lista.length;
+    const tbody = document.getElementById('recentTbody');
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty-state"><i class="bi bi-truck"></i>Sin rutas registradas</td></tr>'; return; }
+
+    const estados = ['ASIGNADA', 'EN_RUTA', 'CERRADA', 'CANCELADA'];
+    tbody.innerHTML = lista.map(r => {
+      const st = r.estatus_ruta || 'ASIGNADA';
+      const opts = estados.map(e => `<option value="${e}" ${e === st ? 'selected' : ''}>${e}</option>`).join('');
+      return `
+        <tr>
+          <td><strong>${esc(r.folio_ruta)}</strong></td><td>${esc(r.fecha)}</td><td>${esc(r.turno || '-')}</td>
+          <td>${esc(r.unidad || '-')}</td><td>${esc(r.chofer_nombre || '-')}</td><td>${esc(r.auditor_nombre || '-')}</td>
+          <td class="num">${r.facturas_total}</td><td class="num">${Number(r.kilos_total || 0).toFixed(1)}</td><td class="num">${money(r.importe_total)}</td>
+          <td><select class="status-select ${esc(st.toLowerCase())}" onchange="cambiarEstatusRapido('${esc(r.folio_ruta)}',this.value,this)">${opts}</select></td>
+          <td style="white-space:nowrap;">
+            <button class="btn-outline btn-sm" title="Imprimir hoja" onclick="imprimirRutaGuardada('${esc(r.folio_ruta)}')"><i class="bi bi-printer"></i></button>
+            <button class="btn-warn btn-sm" onclick="editarRuta('${esc(r.folio_ruta)}')"><i class="bi bi-pencil"></i> Editar</button>
+            <button class="btn-danger btn-sm" title="Eliminar ruta" onclick="eliminarRuta('${esc(r.folio_ruta)}')"><i class="bi bi-trash3"></i></button>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  async function eliminarRuta(folio) {
+    if (!confirm(`¿Eliminar por completo la ruta ${folio} y todos sus registros asociados?`)) return;
+    try {
+      const { data: rfs } = await sb.from('ruta_facturas').select('id').eq('folio_ruta', folio);
+      const rfIds = (rfs || []).map(x => x.id);
+      if (rfIds.length) {
+        const { error: errNc } = await sb.from('notas_credito').delete().in('ruta_factura_id', rfIds);
+        if (errNc) throw new Error('Notas de crédito: ' + errNc.message);
+      }
+      const { error: errR } = await sb.from('rutas').delete().eq('folio_ruta', folio);
+      if (errR) throw new Error(errR.message);
+      await sb.from('facturas_raw').update({ asignada: false, folio_ruta_asignado: null }).eq('folio_ruta_asignado', folio);
+      if (modoEdicion && folioEditando === folio) cancelarEdicion();
+      visorDirty = true;
+      showToast(`Ruta ${folio} eliminada correctamente.`);
+      await Promise.all([cargarFacturasRaw(), cargarRutasRecientes()]);
+    } catch (err) { showToast('Error al eliminar ruta: ' + err.message, false); }
+  }
+
+  function renderDocumentoImpresion(meta, lista) {
+    const clientesUnicos = new Set(lista.map(f => norm(f.razon_social)).filter(Boolean)).size;
+    const puntosUnicos = new Set(lista.filter(f => norm(f.razon_social)).map(f => norm(f.razon_social + '|' + (f.sucursal_colonia || '')))).size;
+    const totKilos = lista.reduce((s, f) => s + toNumber(f.kilos), 0);
+    const totBultos = lista.reduce((s, f) => s + toNumber(f.bultos), 0);
+    const totImporte = lista.reduce((s, f) => s + toNumber(f.importe), 0);
+    const costoKilo = totKilos > 0 ? (totImporte / totKilos) : toNumber(meta.costo_kilo);
+    const folio = (meta.folio_ruta || 'BORRADOR').toUpperCase();
+    const tarAzulesTxt = Number(meta.tarimas_azules || 0) > 0 ? meta.tarimas_azules : 'N/A';
+
+    const filas = lista.map((f, i) => `
+      <tr>
+        <td class="c"><strong>${i + 1}</strong></td>
+        <td class="c"><strong>${esc((f.factura || '').toUpperCase())}</strong></td>
+        <td>${esc((f.razon_social || '').toUpperCase())}</td>
+        <td>${esc((f.sucursal_colonia || '').toUpperCase())}</td>
+        <td class="c">${esc((f.zona || '').toUpperCase())}</td>
+        <td class="c"><strong>${esc((f.metodo_pago || 'CONTADO').toUpperCase())}</strong></td>
+        <td></td><td></td><td></td><td></td><td></td>
+        <td class="r"><strong>${money(f.importe, 2)}</strong></td>
+      </tr>`).join('');
+
+    document.getElementById('printArea').innerHTML = `
+      <div class="pr-banner">
+        <div class="pr-banner-left">
+          <div class="pr-logo-box"><img src="${LOGO_URL}" alt="CY ALIMENTOS" /></div>
+          <div class="pr-title">
+            <h1>HOJA DE RUTA, CONTROL DE REPARTO Y LIQUIDACIÓN DE COBRANZA</h1>
+            <p>DEPARTAMENTO DE TRÁFICO Y LOGÍSTICA</p>
+          </div>
+        </div>
+        <div class="pr-folio-red"><small>FOLIO HOJA DE RUTA</small><strong>${esc(folio)}</strong></div>
+      </div>
+      <table class="pr-meta-table">
+        <colgroup><col style="width:9%;"><col style="width:17%;"><col style="width:11%;"><col style="width:11%;"><col style="width:8%;"><col style="width:9%;"><col style="width:8%;"><col style="width:8%;"><col style="width:9%;"><col style="width:10%;"></colgroup>
+        <tbody>
+          <tr><td class="pr-lbl">ID RUTA:</td><td class="pr-val-c" colspan="2">${esc(folio)}</td><td class="pr-lbl">FECHA:</td><td class="pr-val-c">${esc(formatFechaDMY(meta.fecha))}</td><td class="pr-lbl">RUTA:</td><td class="pr-val-c">${esc((meta.turno || 'LOCAL MATUTINA').toUpperCase())}</td><td class="pr-lbl">UNIDAD:</td><td class="pr-val-c">${esc((meta.unidad || '').toUpperCase())}</td><td class="pr-val-c"><strong># DIABLITOS:</strong> ${meta.diablitos || 0}</td></tr>
+          <tr><td class="pr-lbl">CHOFER:</td><td class="pr-val" colspan="3"><strong>${esc((meta.chofer_nombre || '').toUpperCase())}</strong></td><td class="pr-lbl">H. SALIDA:</td><td class="pr-val-c">${esc(formatHoraPrint(meta.hora_salida))}</td><td class="pr-lbl"># FACTURAS:</td><td class="pr-val-c">${lista.length}</td><td class="pr-lbl">KILOS:</td><td class="pr-val-r">${formatNum(totKilos, 2)} &nbsp;|&nbsp; <strong>TERM:</strong> ${meta.terminal || 0}</td></tr>
+          <tr><td class="pr-lbl">AUXILIAR:</td><td class="pr-val" colspan="3">${esc((meta.auxiliar || 'NA').toUpperCase())}</td><td class="pr-lbl">H. REGRESO:</td><td class="pr-val-c">${esc(formatHoraPrint(meta.hora_regreso))}</td><td class="pr-lbl"># CLIENTES:</td><td class="pr-val-c">${clientesUnicos}</td><td class="pr-lbl">BULTOS:</td><td class="pr-val-r">${totBultos} &nbsp;|&nbsp; <strong>PATÍN:</strong> ${meta.patin || 0}</td></tr>
+          <tr><td class="pr-lbl">EMBARQUE:</td><td class="pr-val">${esc((meta.auditor_nombre || '').toUpperCase())}</td><td class="pr-val" colspan="2"><strong>TEL:</strong> ${esc(meta.tel || 'N/A')}</td><td class="pr-lbl">TARJETA EMP:</td><td class="pr-val-c">${esc(meta.tarjeta_emp || 'N/A')}</td><td class="pr-lbl"># PTOS ENT:</td><td class="pr-val-c">${puntosUnicos}</td><td class="pr-lbl">TAR. AZULES:</td><td class="pr-val-r">${esc(tarAzulesTxt)} &nbsp;|&nbsp; <strong>CAFÉS:</strong> ${meta.tarimas_cafes || 0}</td></tr>
+          <tr><td class="pr-lbl">ELABORÓ:</td><td class="pr-val">${esc((meta.elaboro || '').toUpperCase())}</td><td class="pr-val" colspan="2"><strong>PÓLIZA:</strong> ${esc(meta.poliza || 'N/A')}</td><td class="pr-lbl">VITAFILM:</td><td class="pr-val-c">${esc(meta.vitafilm || 'N/A')}</td><td class="pr-lbl" colspan="3">COSTO PROMEDIO POR KILO TRANSPORTADO:</td><td class="pr-val-r">${money(costoKilo, 3)}</td></tr>
+        </tbody>
+      </table>
+      <table class="pr-main-table">
+        <thead>
+          <tr><th rowspan="2" style="width:2.8%;">N°</th><th rowspan="2" style="width:8.5%;">N° FACTURA</th><th colspan="3">DATOS DEL CLIENTE / DESTINO</th><th rowspan="2" style="width:7.5%;">MÉTODO PAGO</th><th colspan="4">CONTROL DE PAGOS Y LIQUIDACIÓN</th><th rowspan="2" style="width:7%;">OBS / COM...</th><th rowspan="2" style="width:8.2%;">IMPORTE</th></tr>
+          <tr><th style="width:21%;">RAZÓN SOCIAL</th><th style="width:14%;">SUCURSAL / COLONIA</th><th style="width:9%;">LOCALIDAD</th><th style="width:5.5%;">EFECTIVO</th><th style="width:5.5%;">TRANSFER</th><th style="width:5.5%;">CHEQUE</th><th style="width:5.5%;">TARJETA</th></tr>
+        </thead>
+        <tbody>${filas}</tbody>
+        <tfoot><tr><td colspan="5" style="text-align:right;">TOTALES:</td><td class="c">${totBultos} BULTOS</td><td colspan="4"></td><td style="text-align:right;">TOTAL:</td><td class="r">${money(totImporte, 2)}</td></tr></tfoot>
+      </table>
+      <div class="pr-comments">COMENTARIOS GENERALES / OBSERVACIONES EN RUTA:</div>
+      <div class="pr-signatures">
+        <div class="pr-sig-box"><div class="pr-sig-line">NOMBRE Y FIRMA<br>SUPERVISOR DE LOGÍSTICA</div></div>
+        <div class="pr-sig-box"><div class="pr-sig-line">NOMBRE Y FIRMA<br>CHOFER</div></div>
+        <div class="pr-sig-box"><div class="pr-sig-line">NOMBRE Y FIRMA<br>AUDITOR</div></div>
+        <div class="pr-sig-box"><div class="pr-sig-line">NOMBRE Y FIRMA<br>LIQUIDACIÓN DE RUTA</div></div>
+      </div>
+      <div class="pr-legal"><strong>AVISO DE RESPONSABILIDAD:</strong> YO, CHOFER ASIGNADO A LA RUTA, RECIBO DE CONFORMIDAD LOS SIGUIENTES ACTIVOS Y RESPONSABILIDADES: <strong>2) EQUIPO Y HERRAMIENTAS</strong>, TALES COMO LA UNIDAD DE TRANSPORTE EN LAS CONDICIONES DESCRITAS EN EL CHECKLIST DE SALIDA, INCLUYENDO EQUIPO DE SEGURIDAD VIAL Y DE PROTECCIÓN PERSONAL, PATÍN, DIABLITOS, CELULAR, CAPUCHONES TÉRMICOS, TERMINAL BANCARIA, DE LOS CUALES SOY RESPONSABLE DE RETORNAR DE FORMA ÍNTEGRA, CON EL DESGASTE ÚNICAMENTE DEL USO NATURAL, SIN DAÑOS A SU ESTÉTICA NI A SU FUNCIONAMIENTO OCASIONADOS POR MAL USO, NI ACCIDENTAL NI DOLOSO; <strong>3) MATERIALES</strong>, TALES COMO TARIMAS Y DOCUMENTACIÓN DE LA UNIDAD Y DE LA RUTA (PLACAS, TARJETA DE CIRCULACIÓN, PÓLIZA DE SEGURO, HOJA DE RUTA, HOJA DE SERVICIO, ETC.), LOS CUALES MANTENDRÉ ÍNTEGROS EN SU LUGAR CORRESPONDIENTE; <strong>4) DINERO</strong>, TANTO DE LOS VIÁTICOS, COMO DE LA TARJETA EMPRESARIAL Y DE LOS PAGOS DE LOS PROVEEDORES, POR LO QUE ME HAGO RESPONSABLE DE HACER USO ÚNICAMENTE EN CONCEPTOS Y MÉTODOS AUTORIZADOS, ASÍ COMO COMPROBAR DEBIDAMENTE SIN FALTANTES, A MÁS TARDAR EL DÍA INMEDIATO SIGUIENTE A MI REGRESO DE LA RUTA, DENTRO DE LOS HORARIOS ESTABLECIDOS POR LA EMPRESA. ASÍ MISMO, SOY CONSCIENTE Y ME HAGO RESPONSABLE POR LAS MULTAS O ACCIDENTES QUE PROVOQUE POR MI PROPIA NEGLIGENCIA O EN CASO DE QUE SE ME ENCUENTRE REALIZANDO ACTOS ILÍCITOS. EN CASO DE INCUMPLIMIENTO DE ESTAS RESPONSABILIDADES YA SEA POR DESCUIDO O POR FALTA DE PROBIDAD U HONRADEZ, ME SUJETO A LAS ACCIONES O SANCIONES EN MATERIA LABORAL Y PENAL QUE DETERMINE LA EMPRESA EN BASE A LA LEY FEDERAL DEL TRABAJO, EL REGLAMENTO INTERNO Y EL CONTRATO INDIVIDUAL.</div>`;
+    window.print();
+  }
+
+  function imprimirHojaActual() {
+    if (!facturasEnRuta.length) return showToast('Agrega al menos una factura para imprimir la hoja.', false);
+    const choferObj = choferes.find(c => c.id === document.getElementById('choferSelect').value);
+    renderDocumentoImpresion({
+      folio_ruta: document.getElementById('folioRuta').value.trim(), fecha: document.getElementById('fechaRuta').value,
+      turno: document.getElementById('turnoRuta').value, chofer_nombre: choferObj ? choferObj.nombre : '',
+      unidad: document.getElementById('unidadRuta').value.trim(), auxiliar: document.getElementById('auxiliarRuta').value.trim(),
+      auditor_nombre: document.getElementById('auditorRuta').value.trim(), elaboro: document.getElementById('elaboroRuta').value.trim(),
+      diablitos: parseInt(document.getElementById('eqDiablitos').value, 10) || 0, terminal: parseInt(document.getElementById('eqTerminal').value, 10) || 0,
+      patin: parseInt(document.getElementById('eqPatin').value, 10) || 0, tarimas_azules: parseInt(document.getElementById('eqTarAzules').value, 10) || 0,
+      tarimas_cafes: parseInt(document.getElementById('eqTarCafes').value, 10) || 0, tel: document.getElementById('ctrlTel').value.trim(),
+      poliza: document.getElementById('ctrlPoliza').value.trim(), tarjeta_emp: document.getElementById('ctrlTarjeta').value.trim(),
+      vitafilm: document.getElementById('ctrlVitafilm').value.trim()
+    }, facturasEnRuta);
+  }
+
+  async function imprimirRutaGuardada(folio) {
+    const { data: ruta, error: errR } = await sb.from('rutas').select('*').eq('folio_ruta', folio).single();
+    if (errR || !ruta) return showToast('No se pudo cargar la ruta para imprimir.', false);
+    const { data: det, error: errD } = await sb.from('ruta_facturas').select('*').eq('folio_ruta', folio).order('orden', { ascending: true });
+    if (errD) return showToast('Error cargando detalle para imprimir.', false);
+    renderDocumentoImpresion(ruta, det || []);
+  }
+
+  // MÓDULOS 2 Y 3: VISOR Y NC
+  function extraerDriveId(url) {
+    if (!url) return null;
+    const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : null;
+  }
+  function abrirModalFoto(url, titulo = 'Evidencia fotográfica') {
+    if (!url) return;
+    document.getElementById('fotoModalTitle').textContent = titulo;
+    document.getElementById('fotoOpenLink').href = url;
+    const id = extraerDriveId(url);
+    document.getElementById('fotoModalBody').innerHTML = id
+      ? `<iframe class="foto-frame" src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" allow="autoplay"></iframe>`
+      : `<img src="${esc(url)}" alt="Evidencia" style="width:100%; max-height:480px; object-fit:contain; border-radius:10px; background:#0f172a;" />`;
+    document.getElementById('fotoModal').classList.remove('hidden');
+  }
+  function cerrarModalFoto() { document.getElementById('fotoModal').classList.add('hidden'); document.getElementById('fotoModalBody').innerHTML = ''; }
+
+  function cambiarSubTab(tab) {
+    subTabActual = tab;
+    const map = { facturas: ['subBtnFacturas','panelFacturas'], reenvios: ['subBtnReenvios','panelReenvios'], rutas: ['subBtnRutas','panelRutas'], mis_nc: ['subBtnMisNC','panelMisNC'] };
+    for (const [k, [b, p]] of Object.entries(map)) {
+      document.getElementById(b).classList.toggle('active', k === tab);
+      document.getElementById(p).classList.toggle('hidden', k !== tab);
+    }
+  }
+
+  async function cargarDatosVisor() {
+    const btn = document.getElementById('btnConsultar');
+    btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Cargando...';
+    modoPendientesHistoricasNC = false;
+    document.getElementById('badgeHistNC').classList.add('hidden');
+    try {
+      const fi = document.getElementById('fFechaIni').value, ff = document.getElementById('fFechaFin').value;
+      let q = sb.from('rutas').select(`*, ruta_facturas (*, entregas_registro (*), notas_credito (*, notas_credito_detalle (*)))`)
+        .order('fecha', { ascending: ordenAsc }).order('creado_en', { ascending: ordenAsc });
+      if (fi) q = q.gte('fecha', fi);
+      if (ff) q = q.lte('fecha', ff);
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+
+      rutasData = data || []; facturasFlat = []; notasData = [];
+      for (const r of rutasData) {
+        const facs = (r.ruta_facturas || []).sort((a, b) => (a.orden || 0) - (b.orden || 0));
+        for (const f of facs) {
+          const ent = one(f.entregas_registro), nc = one(f.notas_credito);
+          const row = {
+            rf_id: f.id, fecha: r.fecha, folio_ruta: r.folio_ruta, turno: r.turno, unidad: r.unidad,
+            chofer_nombre: r.chofer_nombre, auditor_nombre: r.auditor_nombre, estatus_ruta: r.estatus_ruta,
+            orden: f.orden, factura: f.factura, razon_social: f.razon_social, sucursal_colonia: f.sucursal_colonia,
+            zona: f.zona, vendedor_id: f.vendedor_id,
+            vendedor_nombre: f.vendedor_nombre || (f.vendedor_id && perfilesMap[f.vendedor_id]?.nombre) || '-',
+            metodo_pago: f.metodo_pago, importe: Number(f.importe || 0), kilos: Number(f.kilos || 0),
+            bultos: Number(f.bultos || 0), estatus_entrega: ent?.estatus || 'PENDIENTE',
+            tipo_pago_real: ent?.tipo_pago_real || '', comentario: ent?.comentario || '',
+            evidencia_url: ent?.evidencia_url || '', hora_registro: ent?.hora_registro || '',
+            nc: nc ? { ...nc, detalle: nc.notas_credito_detalle || [] } : null
+          };
+          facturasFlat.push(row);
+          if (nc) notasData.push({ ...nc, detalle: nc.notas_credito_detalle || [], factura_info: row });
+        }
+      }
+      aplicarFiltrosLocales();
+    } catch (err) { showToast('Error consultando datos: ' + err.message, false); }
+    finally { btn.disabled = false; btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> Consultar'; }
+  }
+
+  async function cargarPendientesHistoricasNC() {
+    const { data, error } = await sb.from('notas_credito')
+      .select(`*, notas_credito_detalle (*), ruta_facturas (*, rutas (folio_ruta, fecha, turno, unidad, chofer_nombre, auditor_nombre, estatus_ruta), entregas_registro (*))`)
+      .in('estatus', ['PENDIENTE_REVISION', 'EN_PROCESO']).order('creado_en', { ascending: ordenAsc });
+    if (error) return showToast('Error cargando pendientes históricas: ' + error.message, false);
+    modoPendientesHistoricasNC = true;
+    document.getElementById('badgeHistNC').classList.remove('hidden');
+
+    notasData = (data || []).map(nc => {
+      const rf = one(nc.ruta_facturas) || {}, r = one(rf.rutas) || {}, ent = one(rf.entregas_registro);
+      return {
+        ...nc, detalle: nc.notas_credito_detalle || [],
+        factura_info: {
+          rf_id: rf.id, fecha: r.fecha || (nc.creado_en ? nc.creado_en.slice(0, 10) : ''),
+          folio_ruta: rf.folio_ruta || r.folio_ruta || '-', chofer_nombre: r.chofer_nombre || '-',
+          factura: rf.factura || '-', razon_social: rf.razon_social || '-', sucursal_colonia: rf.sucursal_colonia || '',
+          vendedor_id: rf.vendedor_id || null,
+          vendedor_nombre: rf.vendedor_nombre || (rf.vendedor_id && perfilesMap[rf.vendedor_id]?.nombre) || '-',
+          importe: Number(rf.importe || 0), comentario: ent?.comentario || nc.motivo_general || '',
+          evidencia_url: nc.evidencia_url || ent?.evidencia_url || ''
+        }
+      };
+    });
+    await cambiarModulo('nc');
+    renderTablaNC();
+    showToast(`Se cargaron ${notasData.length} Nota(s) de Crédito abiertas de cualquier fecha.`);
+  }
+
+  function toggleOrden() {
+    ordenAsc = !ordenAsc;
+    document.getElementById('btnOrden').innerHTML = ordenAsc ? '<i class="bi bi-sort-up"></i> Antiguos' : '<i class="bi bi-sort-down"></i> Recientes';
+    cargarDatosVisor();
+  }
+
+  function aplicarFiltrosLocales() {
+    const vendId = document.getElementById('fVendedor').value, est = document.getElementById('fEstatus').value, q = norm(document.getElementById('fSearch').value);
+    facturasFiltradas = facturasFlat.filter(f => {
+      if (vendId && f.vendedor_id !== vendId) return false;
+      if (est && f.estatus_entrega !== est) return false;
+      if (q && !norm(`${f.folio_ruta} ${f.chofer_nombre} ${f.factura} ${f.razon_social} ${f.sucursal_colonia} ${f.vendedor_nombre} ${f.comentario} ${f.nc?.folio_nc || ''}`).includes(q)) return false;
+      return true;
+    });
+    actualizarKPIsVisor(); renderTablaFacturas(); renderTablaReenvios(); renderTablaRutas(); renderTablaNC(); renderTablaMisNC();
+  }
+
+  function actualizarKPIsVisor() {
+    const total = facturasFiltradas.length;
+    const ent = facturasFiltradas.filter(f => f.estatus_entrega === 'ENTREGADO').length;
+    const nc = facturasFiltradas.filter(f => ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(f.estatus_entrega) || !!f.nc).length;
+    const reenv = facturasFiltradas.filter(f => f.estatus_entrega === 'REENVIO').length;
+    const pend = facturasFiltradas.filter(f => f.estatus_entrega === 'PENDIENTE').length;
+    const imp = facturasFiltradas.reduce((s, f) => s + f.importe, 0);
+    document.getElementById('kTotal').textContent = total;
+    document.getElementById('kEnt').textContent = ent;
+    document.getElementById('kNC').textContent = nc;
+    document.getElementById('kReenv').textContent = reenv;
+    document.getElementById('kPend').textContent = pend;
+    document.getElementById('kImporte').textContent = money(imp);
+    document.getElementById('cntFacturas').textContent = total;
+    document.getElementById('cntReenvios').textContent = reenv;
+    document.getElementById('cntRutas').textContent = rutasData.length;
+  }
+
+  function botonFoto(url, titulo) { return url ? `<button class="btn-outline btn-sm" onclick="abrirModalFoto('${esc(url)}','${esc(titulo)}')"><i class="bi bi-image"></i> Ver</button>` : '-'; }
+
+  function renderTablaFacturas() {
+    const tbody = document.getElementById('tbodyFacturas');
+    if (!facturasFiltradas.length) { tbody.innerHTML = '<tr><td colspan="13" class="empty-state"><i class="bi bi-inbox"></i>No hay facturas con los filtros actuales.</td></tr>'; return; }
+    tbody.innerHTML = facturasFiltradas.map(f => {
+      let ncCell = '-';
+      if (f.nc) ncCell = `<button class="${puedeEditarNC() ? 'btn-warn' : 'btn-outline'} btn-sm" onclick="abrirModalNC(${f.nc.id})">${esc((puedeEditarNC() ? 'Atender ' : 'Ver ') + f.nc.folio_nc)}</button>`;
+      else if (usuarioActual?.rol === 'admin') ncCell = `<button class="btn-outline btn-sm" onclick="crearNCManualDirecta(${f.rf_id},'${esc(f.factura)}','${esc(f.razon_social)}')"><i class="bi bi-plus"></i> Crear NC</button>`;
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${esc(f.fecha)}</td><td><strong>${esc(f.folio_ruta)}</strong></td><td>${esc(f.chofer_nombre || '-')}</td>
+          <td><strong>${esc(f.factura)}</strong></td><td><strong>${esc(f.razon_social)}</strong><span class="sub-cell">${esc(f.sucursal_colonia || '')}</span></td>
+          <td>${esc(f.vendedor_nombre)}</td><td class="num">${money(f.importe)}</td>
+          <td><span class="badge ${esc(f.estatus_entrega.toLowerCase())}">${esc(labelEstatusEntrega(f.estatus_entrega))}</span></td>
+          <td>${esc(f.tipo_pago_real || f.metodo_pago || '-')}</td><td>${esc(formatHora(f.hora_registro))}</td>
+          <td style="max-width:200px;">${esc(f.comentario || '-')}</td><td>${botonFoto(f.evidencia_url, `Evidencia Factura ${f.factura}`)}</td><td>${ncCell}</td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderTablaReenvios() {
+    const lista = facturasFiltradas.filter(f => f.estatus_entrega === 'REENVIO');
+    const tbody = document.getElementById('tbodyReenvios');
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="10" class="empty-state"><i class="bi bi-check2-circle"></i>No hay facturas marcadas para reenvío en este rango.</td></tr>'; return; }
+    tbody.innerHTML = lista.map(f => `
+      <tr>
+        <td style="white-space:nowrap;">${esc(f.fecha)}</td><td><strong>${esc(f.folio_ruta)}</strong></td><td>${esc(f.chofer_nombre || '-')}</td>
+        <td><strong>${esc(f.factura)}</strong></td><td><strong>${esc(f.razon_social)}</strong><span class="sub-cell">${esc(f.sucursal_colonia || '')}</span></td>
+        <td>${esc(f.vendedor_nombre)}</td><td class="num">${money(f.importe)}</td><td>${esc(formatHora(f.hora_registro))}</td>
+        <td>${esc(f.comentario || '-')}</td><td>${botonFoto(f.evidencia_url, `Evidencia Reenvío ${f.factura}`)}</td>
+      </tr>`).join('');
+  }
+
+  function renderTablaRutas() {
+    if (usuarioActual?.rol === 'vendedor' || usuarioActual?.rol === 'cobranza') return;
+    const q = norm(document.getElementById('fSearch').value);
+    const lista = rutasData.filter(r => !q || norm(`${r.folio_ruta} ${r.chofer_nombre} ${r.unidad} ${r.auditor_nombre} ${r.estatus_ruta}`).includes(q));
+    const tbody = document.getElementById('tbodyRutas');
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="12" class="empty-state"><i class="bi bi-truck"></i>No hay rutas en este rango de fechas.</td></tr>'; return; }
+    tbody.innerHTML = lista.map(r => {
+      const facs = r.ruta_facturas || [];
+      let reg = 0, ent = 0, nc = 0, reenv = 0;
+      for (const f of facs) {
+        const e = one(f.entregas_registro);
+        if (e) { reg++; if (e.estatus === 'ENTREGADO') ent++; if (['NOTA_CREDITO','ENTREGA_PARCIAL'].includes(e.estatus)) nc++; if (e.estatus === 'REENVIO') reenv++; }
+      }
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${esc(r.fecha)}</td><td><strong>${esc(r.folio_ruta)}</strong></td><td>${esc(r.turno || '-')}</td>
+          <td>${esc(r.unidad || '-')}</td><td>${esc(r.chofer_nombre || '-')}</td><td>${esc(r.auditor_nombre || '-')}</td>
+          <td class="num"><strong>${reg}</strong> / ${facs.length}</td><td class="num">${ent} / ${nc} / ${reenv}</td>
+          <td class="num">${Number(r.kilos_total || 0).toFixed(1)}</td><td class="num">${money(r.importe_total)}</td>
+          <td><span class="badge ${esc((r.estatus_ruta || '').toLowerCase())}">${esc(r.estatus_ruta)}</span></td>
+          <td><button class="btn-outline btn-sm" onclick="filtrarPorRuta('${esc(r.folio_ruta)}')"><i class="bi bi-eye"></i> Facturas</button></td>
+        </tr>`;
+    }).join('');
+  }
+
+  function filtrarPorRuta(folio) { document.getElementById('fSearch').value = folio; aplicarFiltrosLocales(); cambiarSubTab('facturas'); }
+
+  function obtenerNCFiltradas() {
+    const vendId = document.getElementById('fVendedor').value, estNc = document.getElementById('fNcEstatus').value, q = norm(document.getElementById('fSearch').value);
+    return notasData.filter(nc => {
+      const fi = nc.factura_info || {};
+      if (vendId && fi.vendedor_id !== vendId) return false;
+      if (moduloActual === 'nc' && estNc && nc.estatus !== estNc) return false;
+      if (q) {
+        const prods = (nc.detalle || []).map(d => `${d.producto_codigo || ''} ${d.descripcion_manual}`).join(' ');
+        if (!norm(`${nc.folio_nc} ${fi.factura} ${fi.razon_social} ${fi.folio_ruta} ${fi.chofer_nombre} ${fi.vendedor_nombre} ${prods}`).includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderTablaNC() {
+    const lista = obtenerNCFiltradas();
+    document.getElementById('cntNCTotal').textContent = lista.length;
+    document.getElementById('kNcPend').textContent = notasData.filter(x => x.estatus === 'PENDIENTE_REVISION').length;
+    document.getElementById('kNcProc').textContent = notasData.filter(x => x.estatus === 'EN_PROCESO').length;
+    document.getElementById('kNcApl').textContent = notasData.filter(x => x.estatus === 'APLICADA').length;
+    document.getElementById('kNcRech').textContent = notasData.filter(x => x.estatus === 'RECHAZADA').length;
+
+    const tbody = document.getElementById('tbodyNC');
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="11" class="empty-state"><i class="bi bi-receipt"></i>No hay Notas de Crédito con estos filtros.</td></tr>'; return; }
+    tbody.innerHTML = lista.map(nc => {
+      const fi = nc.factura_info || {};
+      const prodsTxt = (nc.detalle && nc.detalle.length) ? nc.detalle.map(d => `${d.cantidad}x ${d.descripcion_manual}`).join('; ') : (nc.tipo === 'COMPLETA' ? 'FACTURA COMPLETA (por confirmar)' : (nc.motivo_general || 'Pendiente de desglose'));
+      const evUrl = nc.evidencia_url || fi.evidencia_url;
+      return `
+        <tr>
+          <td><strong>${esc(nc.folio_nc)}</strong></td><td style="white-space:nowrap;">${esc(fi.fecha || (nc.creado_en || '').slice(0, 10))}</td>
+          <td><span class="badge ${esc((nc.estatus || '').toLowerCase())}">${esc(nc.estatus.replace(/_/g, ' '))}</span></td>
+          <td><span class="badge">${nc.tipo === 'COMPLETA' ? 'COMPLETA' : 'PARCIAL'}</span></td>
+          <td><strong>${esc(fi.factura)}</strong></td><td>${esc(fi.razon_social)}</td><td>${esc(fi.vendedor_nombre)}</td>
+          <td>${esc(fi.chofer_nombre)}<span class="sub-cell">${esc(fi.folio_ruta)}</span></td>
+          <td style="max-width:230px;">${esc(prodsTxt)}</td><td>${botonFoto(evUrl, `Evidencia ${nc.folio_nc}`)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn-primary btn-sm" onclick="abrirModalNC(${nc.id})"><i class="bi bi-pencil-square"></i> Atender</button>
+            <a href="${esc(urlValidador(nc.folio_nc))}" target="_blank" class="btn-link btn-outline btn-sm" title="Ver comprobante público QR"><i class="bi bi-qr-code"></i></a>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function renderTablaMisNC() {
+    if (usuarioActual?.rol !== 'vendedor') return;
+    const lista = obtenerNCFiltradas();
+    document.getElementById('cntMisNC').textContent = lista.length;
+    const tbody = document.getElementById('tbodyMisNC');
+    if (!lista.length) { tbody.innerHTML = '<tr><td colspan="10" class="empty-state"><i class="bi bi-receipt"></i>Sin Notas de Crédito en este periodo.</td></tr>'; return; }
+    tbody.innerHTML = lista.map(nc => {
+      const fi = nc.factura_info || {};
+      const prodsTxt = (nc.detalle && nc.detalle.length) ? nc.detalle.map(d => `${d.cantidad}x ${d.descripcion_manual}`).join('; ') : (nc.motivo_general || 'En revisión por Cobranza');
+      return `
+        <tr>
+          <td><strong>${esc(nc.folio_nc)}</strong></td><td style="white-space:nowrap;">${esc(fi.fecha || (nc.creado_en || '').slice(0, 10))}</td>
+          <td><span class="badge ${esc((nc.estatus || '').toLowerCase())}">${esc(nc.estatus.replace(/_/g, ' '))}</span></td>
+          <td><span class="badge">${nc.tipo === 'COMPLETA' ? 'COMPLETA' : 'PARCIAL'}</span></td>
+          <td><strong>${esc(fi.factura)}</strong></td><td>${esc(fi.razon_social)}</td>
+          <td>${esc(fi.folio_ruta)}<span class="sub-cell">${esc(fi.chofer_nombre)}</span></td>
+          <td style="max-width:230px;">${esc(prodsTxt)}</td><td>${botonFoto(nc.evidencia_url || fi.evidencia_url, `Evidencia ${nc.folio_nc}`)}</td>
+          <td style="white-space:nowrap;">
+            <button class="btn-outline btn-sm" onclick="abrirModalNC(${nc.id})"><i class="bi bi-eye"></i> Detalle</button>
+            <a href="${esc(urlValidador(nc.folio_nc))}" target="_blank" class="btn-link btn-outline btn-sm"><i class="bi bi-qr-code"></i></a>
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  function abrirModalNuevaNCManual() {
+    if (!puedeEditarNC()) return;
+    document.getElementById('manualNcSearch').value = '';
+    document.getElementById('manualNcResults').innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px; font-size:12.5px;">Escribe un número de factura o nombre de cliente y presiona Buscar.</div>';
+    document.getElementById('manualNcModal').classList.remove('hidden');
+    document.getElementById('manualNcSearch').focus();
+  }
+  function cerrarModalNuevaNCManual() { document.getElementById('manualNcModal').classList.add('hidden'); }
+  document.getElementById('manualNcSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscarFacturasParaNC(); } });
+
+  async function buscarFacturasParaNC() {
+    const q = document.getElementById('manualNcSearch').value.trim();
+    if (q.length < 2) return showToast('Escribe al menos 2 caracteres para buscar.', false);
+    const cont = document.getElementById('manualNcResults');
+    cont.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">Buscando facturas...</div>';
+    const { data, error } = await sb.from('ruta_facturas').select('id, folio_ruta, factura, razon_social, importe, notas_credito(id, folio_nc)')
+      .or(`factura.ilike.%${q}%,razon_social.ilike.%${q}%`).order('id', { ascending: false }).limit(20);
+    if (error) { cont.innerHTML = `<div style="color:var(--danger); padding:10px;">Error: ${esc(error.message)}</div>`; return; }
+    if (!data?.length) { cont.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">No se encontraron facturas.</div>'; return; }
+    cont.innerHTML = data.map(f => {
+      const ncExist = one(f.notas_credito);
+      return `<div class="manual-item"><div><strong>${esc(f.factura)}</strong> · ${esc(f.razon_social)}<span class="sub-cell">Ruta: ${esc(f.folio_ruta)} · Importe: ${money(f.importe)}</span></div>${ncExist ? `<span class="badge aplicada">Ya tiene ${esc(ncExist.folio_nc)}</span>` : `<button class="btn-primary btn-sm" onclick="crearNCManualDirecta(${f.id},'${esc(f.factura)}','${esc(f.razon_social)}')">+ Generar NC</button>`}</div>`;
+    }).join('');
+  }
+
+  async function crearNCManualDirecta(rfId, facturaTxt, clienteTxt) {
+    if (!puedeEditarNC() || !confirm(`¿Generar Nota de Crédito manual para la factura ${facturaTxt} (${clienteTxt})?`)) return;
+    const { data, error } = await sb.from('notas_credito').insert([{
+      ruta_factura_id: rfId, tipo: 'PARCIAL', estatus: 'PENDIENTE_REVISION',
+      motivo_general: 'Creada manualmente por Crédito y Cobranza', creado_por: usuarioActual.id, atendio_id: usuarioActual.id
+    }]).select().single();
+    if (error) return showToast('Error creando NC: ' + error.message, false);
+    cerrarModalNuevaNCManual();
+    showToast(`Nota de Crédito oficial ${data.folio_nc} creada.`);
+    await cargarPendientesHistoricasNC();
+    abrirModalNC(data.id);
+  }
+
+  function abrirModalNC(ncId) {
+    const nc = notasData.find(x => x.id === ncId);
+    if (!nc) return showToast('No se encontró el detalle de esta Nota de Crédito.', false);
+    ncActual = nc;
+    const fi = nc.factura_info || {}, evUrl = nc.evidencia_url || fi.evidencia_url;
+    const atendio = nc.atendio_id && perfilesMap[nc.atendio_id] ? perfilesMap[nc.atendio_id].nombre : '-';
+
+    document.getElementById('ncModalTitle').textContent = `Nota de Crédito Oficial ${nc.folio_nc}`;
+    document.getElementById('ncModalInfo').innerHTML = `
+      <div><small>Factura</small><strong>${esc(fi.factura)}</strong></div>
+      <div><small>Cliente</small><strong>${esc(fi.razon_social)}</strong></div>
+      <div><small>Importe Factura</small><strong>${money(fi.importe)}</strong></div>
+      <div><small>Ruta / Fecha</small>${esc(fi.folio_ruta)} (${esc(fi.fecha)})</div>
+      <div><small>Chofer</small>${esc(fi.chofer_nombre)}</div>
+      <div><small>Vendedor</small>${esc(fi.vendedor_nombre)}</div>
+      <div><small>Atendió</small>${esc(atendio)}</div>
+      <div><small>Comentario chofer</small>${esc(fi.comentario || '-')}</div>
+      <div><small>Evidencia Drive</small>${evUrl ? `<button type="button" class="btn-outline btn-sm" onclick="abrirModalFoto('${esc(evUrl)}','Evidencia ${esc(nc.folio_nc)}')"><i class="bi bi-image"></i> Ver foto</button>` : 'Sin foto'}</div>`;
+
+    if (puedeEditarNC()) {
+      document.getElementById('ncEditBody').classList.remove('hidden');
+      document.getElementById('ncReadBody').classList.add('hidden');
+      document.getElementById('ncEstatusSelect').value = nc.estatus || 'PENDIENTE_REVISION';
+      document.getElementById('ncMotivoGeneral').value = nc.motivo_general || fi.comentario || '';
+      document.getElementById('prodRowsContainer').innerHTML = '';
+      const esParcial = nc.tipo === 'PARCIAL' || (nc.detalle && nc.detalle.some(d => d.descripcion_manual !== 'FACTURA COMPLETA'));
+      seleccionarTipoNC(esParcial ? 'PARCIAL' : 'COMPLETA');
+      const filasManuales = (nc.detalle || []).filter(d => d.descripcion_manual !== 'FACTURA COMPLETA');
+      if (filasManuales.length) filasManuales.forEach(d => agregarFilaProducto(d)); else agregarFilaProducto();
+    } else {
+      document.getElementById('ncEditBody').classList.add('hidden');
+      document.getElementById('ncReadBody').classList.remove('hidden');
+      const prodsHtml = (nc.detalle && nc.detalle.length)
+        ? `<div class="table-wrap" style="margin-top:10px; max-height:240px;"><table><thead><tr><th>Código</th><th>Producto</th><th class="num">Cantidad</th><th>Motivo</th></tr></thead><tbody>${nc.detalle.map(d => `<tr><td>${esc(d.producto_codigo || '-')}</td><td>${esc(d.descripcion_manual)}</td><td class="num">${esc(d.cantidad)}</td><td>${esc(d.motivo || '-')}</td></tr>`).join('')}</tbody></table></div>`
+        : `<p style="color:var(--muted); margin-top:10px;">Crédito y Cobranza aún no captura el desglose de productos.</p>`;
+      document.getElementById('ncReadContent').innerHTML = `
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <span class="badge ${esc((nc.estatus || '').toLowerCase())}">Estatus: ${esc(nc.estatus.replace(/_/g, ' '))}</span>
+          <span class="badge">Tipo: ${nc.tipo === 'COMPLETA' ? 'Factura Completa' : 'Devolución Parcial'}</span>
+        </div>
+        <div><strong>Motivo general:</strong> ${esc(nc.motivo_general || '-')}</div>${prodsHtml}`;
+    }
+    document.getElementById('ncModal').classList.remove('hidden');
+  }
+
+  function cerrarModalNC() { document.getElementById('ncModal').classList.add('hidden'); ncActual = null; }
+  function abrirValidadorNCModal() { if (ncActual) window.open(urlValidador(ncActual.folio_nc), '_blank'); }
+  function compartirNCWhatsApp() {
+    if (!ncActual) return;
+    const fi = ncActual.factura_info || {};
+    const msg = `*CY ALIMENTOS — Comprobante Oficial de Nota de Crédito*\n\n• Folio Oficial: *${ncActual.folio_nc}*\n• Factura: *${fi.factura || '-'}*\n• Cliente: ${fi.razon_social || '-'}\n• Estatus: *${estatusNcLegible(ncActual.estatus)}*\n\nVerifica su autenticidad y estatus en tiempo real aquí:\n${urlValidador(ncActual.folio_nc)}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function seleccionarTipoNC(tipo) {
+    tipoNcModal = tipo;
+    document.getElementById('btnTipoCompleta').classList.toggle('active', tipo === 'COMPLETA');
+    document.getElementById('btnTipoParcial').classList.toggle('active', tipo === 'PARCIAL');
+    document.getElementById('boxCompleta').classList.toggle('hidden', tipo !== 'COMPLETA');
+    document.getElementById('boxParcial').classList.toggle('hidden', tipo !== 'PARCIAL');
+  }
+
+  function agregarFilaProducto(item = {}) {
+    const div = document.createElement('div');
+    div.className = 'prod-row';
+    div.innerHTML = `
+      <input type="text" class="p-cod" placeholder="Opcional" value="${esc(item.producto_codigo || '')}" />
+      <input type="text" class="p-desc" placeholder="Ej. Pechuga congelada 10kg" value="${esc(item.descripcion_manual || '')}" />
+      <input type="number" class="p-cant" step="0.01" min="0.01" value="${item.cantidad ?? 1}" />
+      <input type="text" class="p-mot" placeholder="Motivo" value="${esc(item.motivo || '')}" />
+      <button type="button" class="btn-danger btn-icon" onclick="this.parentElement.remove()"><i class="bi bi-x-lg"></i></button>`;
+    document.getElementById('prodRowsContainer').appendChild(div);
+  }
+
+  async function guardarCambiosNC() {
+    if (!ncActual || !puedeEditarNC()) return;
+    const estatus = document.getElementById('ncEstatusSelect').value;
+    const motivoGeneral = document.getElementById('ncMotivoGeneral').value.trim() || null;
+    let filasDetalle = [];
+    if (tipoNcModal === 'COMPLETA') {
+      filasDetalle = [{ nota_credito_id: ncActual.id, producto_codigo: null, descripcion_manual: 'FACTURA COMPLETA', cantidad: 1, motivo: motivoGeneral || 'Devolución total de factura' }];
+    } else {
+      for (const r of document.querySelectorAll('#prodRowsContainer .prod-row')) {
+        const desc = r.querySelector('.p-desc').value.trim(), cant = parseFloat(r.querySelector('.p-cant').value) || 0;
+        const cod = r.querySelector('.p-cod').value.trim() || null, mot = r.querySelector('.p-mot').value.trim() || null;
+        if (desc && cant > 0) filasDetalle.push({ nota_credito_id: ncActual.id, producto_codigo: cod, descripcion_manual: desc, cantidad: cant, motivo: mot });
+      }
+      if (!filasDetalle.length) return showToast('Agrega al menos un producto o cambia a Factura Completa.', false);
+    }
+
+    const btn = document.getElementById('btnGuardarNC');
+    btn.disabled = true;
+    try {
+      const { error: e1 } = await sb.from('notas_credito').update({ tipo: tipoNcModal, estatus, motivo_general: motivoGeneral, atendio_id: usuarioActual.id }).eq('id', ncActual.id);
+      if (e1) throw new Error(e1.message);
+      const { error: e2 } = await sb.from('notas_credito_detalle').delete().eq('nota_credito_id', ncActual.id);
+      if (e2) throw new Error(e2.message);
+      const { error: e3 } = await sb.from('notas_credito_detalle').insert(filasDetalle);
+      if (e3) throw new Error(e3.message);
+      showToast(`Nota de Crédito ${ncActual.folio_nc} actualizada.`);
+      cerrarModalNC();
+      if (modoPendientesHistoricasNC) await cargarPendientesHistoricasNC(); else await cargarDatosVisor();
+    } catch (err) { showToast('Error al guardar NC: ' + err.message, false); }
+    finally { btn.disabled = false; }
+  }
+
+  // EXCEL
+  function descargarXLSX(rows, hoja, archivo) {
+    if (!rows.length) return showToast('No hay registros para exportar.', false);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), hoja);
+    XLSX.writeFile(wb, archivo);
+  }
+  function exportarExcelFacturas() {
+    descargarXLSX(facturasFiltradas.map(f => ({
+      Fecha: f.fecha, Folio_Ruta: f.folio_ruta, Turno: f.turno || '', Unidad: f.unidad || '', Chofer: f.chofer_nombre || '',
+      Auditor: f.auditor_nombre || '', Factura: f.factura, Cliente: f.razon_social, Colonia: f.sucursal_colonia || '',
+      Zona: f.zona || '', Vendedor: f.vendedor_nombre, Metodo_Pago: f.metodo_pago || '', Importe: f.importe, Kilos: f.kilos,
+      Bultos: f.bultos, Estatus_Entrega: labelEstatusEntrega(f.estatus_entrega), Pago_Real: f.tipo_pago_real || '',
+      Hora_Registro: f.hora_registro ? new Date(f.hora_registro).toLocaleString('es-MX') : '', Comentario: f.comentario || '',
+      Folio_Oficial_NC: f.nc?.folio_nc || '', Estatus_NC: f.nc?.estatus || '', Evidencia_URL: f.evidencia_url || ''
+    })), 'Facturas', `Reporte_Facturas_${toLocalISODate()}.xlsx`);
+  }
+  function exportarExcelNC() {
+    const rows = [];
+    for (const nc of obtenerNCFiltradas()) {
+      const fi = nc.factura_info || {};
+      const dets = (nc.detalle && nc.detalle.length) ? nc.detalle : [{ producto_codigo: '', descripcion_manual: 'PENDIENTE DE CAPTURA', cantidad: '', motivo: nc.motivo_general || '' }];
+      for (const d of dets) rows.push({
+        Folio_Oficial_NC: nc.folio_nc, Fecha: fi.fecha || (nc.creado_en || '').slice(0, 10), Estatus_NC: nc.estatus, Tipo: nc.tipo,
+        Factura: fi.factura, Cliente: fi.razon_social, Vendedor: fi.vendedor_nombre, Ruta: fi.folio_ruta, Chofer: fi.chofer_nombre,
+        Importe_Factura: fi.importe, Codigo_Producto: d.producto_codigo || '', Producto_Devuelto: d.descripcion_manual || '',
+        Cantidad: d.cantidad, Motivo_Detalle: d.motivo || '', Motivo_General: nc.motivo_general || '',
+        Atendio: (nc.atendio_id && perfilesMap[nc.atendio_id]?.nombre) || '', Evidencia_URL: nc.evidencia_url || fi.evidencia_url || ''
+      });
+    }
+    descargarXLSX(rows, 'Notas_Credito', `Reporte_Notas_Credito_${toLocalISODate()}.xlsx`);
+  }
+  function exportarExcelReenvios() {
+    descargarXLSX(facturasFiltradas.filter(f => f.estatus_entrega === 'REENVIO').map(f => ({
+      Fecha: f.fecha, Folio_Ruta: f.folio_ruta, Chofer: f.chofer_nombre || '', Factura: f.factura, Cliente: f.razon_social,
+      Colonia: f.sucursal_colonia || '', Vendedor: f.vendedor_nombre, Importe: f.importe,
+      Hora: f.hora_registro ? new Date(f.hora_registro).toLocaleString('es-MX') : '', Motivo: f.comentario || '', Evidencia_URL: f.evidencia_url || ''
+    })), 'Reenvios', `Reporte_Reenvios_${toLocalISODate()}.xlsx`);
+  }
+  function exportarExcelRutas() {
+    descargarXLSX(rutasData.map(r => {
+      const facs = r.ruta_facturas || [];
+      return {
+        Fecha: r.fecha, Folio_Ruta: r.folio_ruta, Turno: r.turno || '', Unidad: r.unidad || '', Chofer: r.chofer_nombre || '',
+        Auxiliar: r.auxiliar || '', Auditor: r.auditor_nombre || '', Estatus_Ruta: r.estatus_ruta, Facturas_Total: facs.length,
+        Entregadas: facs.filter(f => one(f.entregas_registro)?.estatus === 'ENTREGADO').length,
+        Notas_Credito: facs.filter(f => ['NOTA_CREDITO','ENTREGA_PARCIAL'].includes(one(f.entregas_registro)?.estatus)).length,
+        Reenvios: facs.filter(f => one(f.entregas_registro)?.estatus === 'REENVIO').length,
+        Kilos: Number(r.kilos_total || 0), Bultos: Number(r.bultos_total || 0), Importe: Number(r.importe_total || 0)
+      };
+    }), 'Rutas', `Reporte_Rutas_${toLocalISODate()}.xlsx`);
+  }
+
+  // VISTA PÚBLICA QR
+  function renderStepperQR(estatus) {
+    if (estatus === 'RECHAZADA') {
+      return `<div class="rejected-banner"><i class="bi bi-exclamation-octagon-fill" style="font-size:20px;"></i><span>Esta solicitud fue marcada como RECHAZADA. Por favor comunícate con tu asesor de ventas o con Crédito y Cobranza.</span></div>`;
+    }
+    const nivel = { PENDIENTE_REVISION: 1, EN_PROCESO: 2, APLICADA: 3 }[estatus] || 1;
+    const cls = (n) => (nivel > n ? 'done' : (nivel === n ? (n === 3 ? 'done' : 'current') : ''));
+    return `<div class="stepper"><div class="step ${cls(1)}"><i class="bi ${nivel >= 1 ? 'bi-check-circle-fill' : 'bi-circle'}"></i>Registrada</div><div class="step ${cls(2)}"><i class="bi ${nivel > 2 ? 'bi-check-circle-fill' : (nivel === 2 ? 'bi-clock-fill' : 'bi-circle')}"></i>En Proceso</div><div class="step ${cls(3)}"><i class="bi ${nivel === 3 ? 'bi-patch-check-fill' : 'bi-circle'}"></i>Aplicada</div></div>`;
+  }
+
+  async function consultarFolioPublico(folioRaw) {
+    const folio = String(folioRaw || '').trim().toUpperCase();
+    if (!folio) return;
+    document.getElementById('qrFolioInput').value = folio;
+    try { const u = new URL(window.location.href); u.searchParams.set('folio', folio); window.history.replaceState({}, '', u); } catch {}
+    const cont = document.getElementById('qrContenido');
+    cont.innerHTML = `<div style="text-align:center; padding:28px 10px; color:var(--muted);"><i class="bi bi-hourglass-split" style="font-size:32px; display:block; margin-bottom:6px;"></i>Verificando folio <strong>${esc(folio)}</strong>...</div>`;
+
+    const { data, error } = await sb.rpc('validar_comprobante_nc', { p_folio: folio });
+    if (error) {
+      comprobanteQrActual = null;
+      cont.innerHTML = `<div class="verify-hero invalid"><div class="verify-icon"><i class="bi bi-wifi-off"></i></div><div class="verify-label">Error de conexión con el servidor</div><div class="folio-sub">${esc(error.message)}</div></div>`;
+      return;
+    }
+    if (!data || !data.valido) {
+      comprobanteQrActual = null;
+      cont.innerHTML = `<div class="verify-hero invalid"><div class="verify-icon"><i class="bi bi-x-octagon-fill"></i></div><div class="verify-label">Folio no encontrado o sin validez</div><div class="folio-display" style="color:#991b1b;">${esc(folio)}</div><div class="folio-sub">Verifica que el número esté escrito correctamente o solicita apoyo a CY Alimentos.</div></div>`;
+      return;
+    }
+
+    comprobanteQrActual = data;
+    const fechaReg = data.fecha_registro ? new Date(data.fecha_registro).toLocaleString('es-MX') : '-';
+    const tipoTxt = data.tipo === 'COMPLETA' ? 'Factura Completa' : 'Devolución Parcial';
+    let productosHtml = '';
+    if (data.productos && data.productos.length) {
+      productosHtml = data.productos.map(p => `<div class="prod-item"><div><strong>${esc(p.descripcion)}</strong>${p.motivo ? `<span class="prod-mot">${esc(p.motivo)}</span>` : ''}</div><span class="prod-qty">${esc(p.cantidad)}x</span></div>`).join('');
+    } else if (data.tipo === 'COMPLETA') {
+      productosHtml = '<div style="font-size:13px; color:#166534; font-weight:600;">Devolución total de la factura en revisión por Crédito y Cobranza.</div>';
+    } else {
+      productosHtml = '<div style="font-size:12.5px; color:var(--muted);">Detalle de productos en validación por Crédito y Cobranza.</div>';
+    }
+
+    cont.innerHTML = `
+      <div class="verify-hero valid">
+        <div class="verify-icon"><i class="bi bi-patch-check-fill"></i></div>
+        <div class="verify-label">Comprobante Oficial Verificado</div>
+        <div class="folio-display">${esc(data.folio_nc)}</div>
+        <div class="folio-sub">Folio Oficial de Nota de Crédito — CY Alimentos</div>
+      </div>
+      ${renderStepperQR(data.estatus)}
+      <div class="details-box">
+        <div class="detail-row"><span class="k">Estatus Actual</span><span class="v">${esc(estatusNcLegible(data.estatus))}</span></div>
+        <div class="detail-row"><span class="k">Factura</span><span class="v">${esc(data.factura || '-')}</span></div>
+        <div class="detail-row"><span class="k">Cliente</span><span class="v">${esc(data.cliente || '-')}</span></div>
+        <div class="detail-row"><span class="k">Tipo de Devolución</span><span class="v">${esc(tipoTxt)}</span></div>
+        <div class="detail-row"><span class="k">Folio de Ruta</span><span class="v">${esc(data.ruta || '-')}</span></div>
+        <div class="detail-row"><span class="k">Fecha de Registro</span><span class="v">${esc(fechaReg)}</span></div>
+      </div>
+      <div class="prod-card"><h3><i class="bi bi-box-seam"></i> Detalle de Devolución</h3>${productosHtml}</div>
+      <div class="qr-actions-grid">
+        <button type="button" class="btn-wa" style="padding:12px; font-size:13.5px;" onclick="compartirQrWhatsApp()"><i class="bi bi-whatsapp" style="font-size:17px;"></i> Compartir por WhatsApp</button>
+        <div class="qr-actions-sub">
+          <button type="button" class="btn-outline" style="padding:10px;" onclick="copiarEnlaceQr()"><i class="bi bi-link-45deg"></i> Copiar enlace</button>
+          <button type="button" class="btn-outline" style="padding:10px;" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir / PDF</button>
+        </div>
+      </div>
+      <div class="qr-footer-stamp">Documento verificado en línea en tiempo real.<br>Consulta realizada el ${esc(new Date().toLocaleString('es-MX'))} · CY Alimentos</div>`;
+  }
+
+  function compartirQrWhatsApp() {
+    if (!comprobanteQrActual) return;
+    const d = comprobanteQrActual, tipoTxt = d.tipo === 'COMPLETA' ? 'Factura Completa' : 'Devolución Parcial';
+    const texto = `*CY ALIMENTOS — Comprobante Oficial de Nota de Crédito*\n\n• Folio Oficial: *${d.folio_nc}*\n• Factura: *${d.factura || '-'}*\n• Cliente: ${d.cliente || '-'}\n• Tipo: ${tipoTxt}\n• Estatus: *${estatusNcLegible(d.estatus)}*\n\nVerifica su autenticidad y estatus actualizado aquí:\n${urlValidador(d.folio_nc)}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+  }
+
+  async function copiarEnlaceQr() {
+    if (!comprobanteQrActual) return;
+    const link = urlValidador(comprobanteQrActual.folio_nc);
+    try { await navigator.clipboard.writeText(link); showToast('Enlace copiado al portapapeles.'); }
+    catch { prompt('Copia este enlace:', link); }
+  }
+
+  document.getElementById('qrBuscarForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    consultarFolioPublico(document.getElementById('qrFolioInput').value);
+  });
+
+  // ARRANQUE: SOLO CON ?folio=... ABRE VALIDADOR; DE LO CONTRARIO ABRE LOGIN/PORTAL
+  const folioPublicoUrl = new URLSearchParams(window.location.search).get('folio');
+  if (folioPublicoUrl && folioPublicoUrl.trim()) {
+    document.title = `Validación ${folioPublicoUrl.trim().toUpperCase()} — CY Alimentos`;
+    document.body.classList.add('qr-mode');
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('publicQrView').classList.remove('hidden');
+    consultarFolioPublico(folioPublicoUrl);
+  } else {
+    verificarSesionInicial();
+  }
+</script>
+</body>
+</html>

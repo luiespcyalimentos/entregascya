@@ -1,0 +1,1874 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f3d6e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Entregas CYA" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Entregas Choferes — CY Alimentos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --primary: #0f3d6e;
+      --primary-hover: #144e8c;
+      --primary-soft: #e8f1fb;
+      --success: #15803d;
+      --success-hover: #166534;
+      --success-soft: #dcfce7;
+      --wa: #16a34a;
+      --wa-hover: #15803d;
+      --warn: #d97706;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --purple: #6d28d9;
+      --purple-soft: #f3e8ff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --muted: #64748b;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 14px 34px rgba(15, 23, 42, 0.22);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+
+    /* LOGIN */
+    #loginView {
+      min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: linear-gradient(150deg, #0b2c52 0%, #154e8a 60%, #1e6091 100%);
+    }
+    .login-card {
+      background: var(--surface); padding: 32px 24px; border-radius: 20px; width: 100%; max-width: 390px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28); text-align: center;
+    }
+    .login-logo img { max-height: 56px; width: auto; object-fit: contain; margin-bottom: 12px; }
+    .login-card h2 { margin: 0 0 4px; font-size: 20px; font-weight: 800; color: var(--primary); }
+    .login-card p { margin: 0 0 22px; font-size: 13px; color: var(--muted); }
+    .field-group { text-align: left; margin-bottom: 14px; }
+
+    /* TOPBAR */
+    header {
+      background: var(--primary); color: #fff; position: sticky; top: 0; z-index: 60;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.16);
+    }
+    .header-inner {
+      max-width: 680px; margin: 0 auto; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .brand-logo { background: #fff; padding: 3px 6px; border-radius: 8px; flex-shrink: 0; }
+    .brand-logo img { height: 27px; width: auto; display: block; object-fit: contain; }
+    .brand-text { min-width: 0; }
+    .brand-text h1 { margin: 0; font-size: 14.5px; font-weight: 800; line-height: 1.2; }
+    .brand-text small { display: block; font-size: 11px; color: rgba(255, 255, 255, 0.82); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .net-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
+      border-radius: 99px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.2px;
+    }
+    .net-pill.online { background: rgba(34, 197, 94, 0.22); color: #bbf7d0; }
+    .net-pill.offline { background: rgba(245, 158, 11, 0.28); color: #fde68a; }
+    .net-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    .mode-pill {
+      background: rgba(255, 255, 255, 0.2); color: #fff; padding: 3px 7px;
+      border-radius: 99px; font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+    }
+
+    /* BARRA DE SINCRONIZACIÓN OFFLINE */
+    .sync-banner {
+      background: #fffbeb; border-bottom: 1.5px solid #f59e0b; color: #92400e;
+      padding: 9px 14px; font-size: 12.5px; font-weight: 700;
+    }
+    .sync-banner.offline-only { background: #fef2f2; border-bottom-color: #f87171; color: #991b1b; }
+    .sync-banner-inner {
+      max-width: 680px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+
+    /* CONTROLES Y BOTONES */
+    label {
+      display: block; font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.35px; margin-bottom: 5px;
+    }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm); font-size: 14.5px; font-family: inherit;
+      background: #fff; color: var(--text); transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(15, 61, 110, 0.14);
+    }
+    textarea { resize: vertical; min-height: 78px; }
+
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 15px; pointer-events: none; }
+    .search-wrap input { padding-left: 36px; }
+
+    button, a.btn-link {
+      border: none; border-radius: var(--radius-sm); padding: 11px 14px; font-size: 13.5px;
+      font-weight: 700; font-family: inherit; cursor: pointer; display: inline-flex;
+      align-items: center; justify-content: center; gap: 7px; transition: all 0.14s;
+      text-decoration: none; white-space: nowrap;
+    }
+    button:active:not(:disabled) { transform: scale(0.985); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { background: var(--success-hover); }
+    .btn-wa { background: var(--wa); color: #fff; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-soft-danger { background: var(--danger-soft); color: #991b1b; border: 1px solid #fecaca; }
+    .btn-soft-warn { background: var(--warn-soft); color: #92400e; border: 1px solid #fcd34d; }
+    .btn-outline { background: #fff; color: var(--text-secondary); border: 1.5px solid var(--border-strong); }
+    .btn-header { background: rgba(255, 255, 255, 0.14); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); padding: 6.5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-sm { padding: 7.5px 10px; font-size: 12.5px; border-radius: 9px; }
+    .btn-block { width: 100%; }
+
+    /* TARJETAS */
+    .section-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .section-title { margin: 0; font-size: 16px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 12px; box-shadow: var(--shadow-sm);
+    }
+
+    .route-card { cursor: pointer; border-left: 5px solid var(--primary); }
+    .route-card.en_ruta { border-left-color: var(--warn); }
+    .route-card.cerrada { border-left-color: var(--success); }
+    .route-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .route-folio { font-size: 17px; font-weight: 800; color: var(--primary); }
+    .route-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; line-height: 1.45; }
+    .route-metrics {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;
+      padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .rm-item { background: var(--surface-soft); border-radius: 8px; padding: 6px 8px; text-align: center; }
+    .rm-item small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .rm-item strong { font-size: 13px; font-weight: 800; color: var(--text); }
+
+    /* ALERTAS OPERATIVAS */
+    .lock-banner {
+      display: flex; align-items: center; gap: 9px; margin-top: 10px;
+      background: #f1f5f9; border: 1.5px solid #cbd5e1; color: #334155;
+      border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 700;
+    }
+    .lock-banner.override {
+      background: var(--primary-soft); border-color: #93c5fd; color: var(--primary);
+    }
+    .info-pill-box {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+      background: #f8fafc; border: 1px solid var(--border-strong); color: var(--text-secondary);
+      border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 600;
+    }
+    .warn-note-box {
+      display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px;
+      background: #fffbeb; border: 1px solid #fcd34d; color: #92400e;
+      border-radius: 9px; padding: 8px 11px; font-size: 12px; font-weight: 600; line-height: 1.4;
+    }
+
+    /* PROGRESO Y CORTE DE LIQUIDACIÓN */
+    .progress-bar { height: 9px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #16a34a, #22c55e); transition: width 0.25s; }
+    .mini-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .ms-pill { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 9px; padding: 6px 4px; text-align: center; }
+    .ms-pill small { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .ms-pill strong { font-size: 15px; font-weight: 800; }
+    .ms-pill.ok strong { color: var(--success); }
+    .ms-pill.nc strong { color: var(--danger); }
+    .ms-pill.re strong { color: var(--warn); }
+
+    .corte-box { margin-top: 10px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+    .corte-toggle { width: 100%; background: transparent; color: var(--primary); padding: 0; font-size: 12.5px; justify-content: space-between; }
+    .corte-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 12px; }
+    .corte-row { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .corte-row.cash { background: #f0fdf4; border-color: #86efac; grid-column: 1 / -1; }
+    .corte-row span { color: var(--muted); font-weight: 700; font-size: 11px; }
+    .corte-row strong { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--text); }
+    .corte-row.cash strong { color: var(--success); font-size: 14.5px; }
+
+    /* CHIPS */
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 10px; scrollbar-width: none; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip { border: 1.5px solid var(--border-strong); background: #fff; color: var(--text-secondary); padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    /* TARJETAS DE FACTURA */
+    .inv-card { border-left: 5px solid #cbd5e1; padding: 13px 14px; }
+    .inv-card.entregado { border-left-color: var(--success); }
+    .inv-card.nota_credito { border-left-color: var(--danger); }
+    .inv-card.entrega_parcial { border-left-color: var(--purple); }
+    .inv-card.reenvio { border-left-color: var(--warn); }
+
+    .inv-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+    .inv-num { font-size: 13.5px; font-weight: 800; color: var(--primary); }
+    .inv-client { font-size: 15px; font-weight: 800; color: var(--text); line-height: 1.25; margin-bottom: 4px; }
+    .inv-meta { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .inv-meta strong { color: var(--text); }
+    .inv-note { margin-top: 8px; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 12.5px; color: var(--text-secondary); }
+    .inv-nc-strip {
+      margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 6px 10px;
+      font-size: 12px; color: #991b1b; font-weight: 700;
+    }
+    .inv-offline-strip {
+      margin-top: 8px; display: flex; align-items: center; gap: 6px;
+      background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 6px 10px;
+      font-size: 11.5px; color: #92400e; font-weight: 700;
+    }
+    .inv-actions { display: flex; gap: 7px; margin-top: 11px; flex-wrap: wrap; align-items: center; }
+    .inv-actions .btn-main-act { flex: 1; min-width: 135px; }
+    .locked-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border-radius: 9px;
+      background: #f1f5f9; border: 1px solid var(--border); color: var(--muted);
+      font-size: 12px; font-weight: 700;
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3.5px 9px; border-radius: 99px;
+      font-size: 11px; font-weight: 800; background: #e2e8f0; color: #334155; white-space: nowrap;
+    }
+    .badge.asignada { background: #dbeafe; color: #1d4ed8; }
+    .badge.en_ruta, .badge.reenvio, .badge.offline_sync { background: var(--warn-soft); color: #92400e; }
+    .badge.cerrada, .badge.entregado { background: var(--success-soft); color: #166534; }
+    .badge.nota_credito, .badge.cancelada { background: var(--danger-soft); color: #991b1b; }
+    .badge.entrega_parcial { background: var(--purple-soft); color: #6b21a8; }
+
+    /* MODALES */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(2px);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 200;
+    }
+    @media (min-width: 640px) { .modal-backdrop { align-items: center; padding: 16px; } }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 540px; border-radius: 20px 20px 0 0;
+      padding: 18px 16px 22px; max-height: 92dvh; overflow-y: auto; box-shadow: var(--shadow-md);
+    }
+    @media (min-width: 640px) { .modal-box { border-radius: 16px; padding: 20px; } }
+    .modal-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+
+    .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .status-opt {
+      border: 2px solid var(--border); background: #fff; border-radius: 12px; padding: 12px 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--text-secondary); text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 5px; transition: all 0.14s;
+    }
+    .status-opt i { font-size: 20px; }
+    .status-opt.active[data-st="ENTREGADO"] { border-color: var(--success); background: #f0fdf4; color: #166534; }
+    .status-opt.active[data-st="NOTA_CREDITO"] { border-color: var(--danger); background: #fef2f2; color: #991b1b; }
+    .status-opt.active[data-st="ENTREGA_PARCIAL"] { border-color: var(--purple); background: #faf5ff; color: #6b21a8; }
+    .status-opt.active[data-st="REENVIO"] { border-color: var(--warn); background: #fffbeb; color: #92400e; }
+
+    .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .file-hidden { display: none; }
+    .photo-preview-wrap {
+      position: relative; margin-top: 10px; border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden; background: #0f172a;
+    }
+    .photo-preview { width: 100%; max-height: 220px; object-fit: contain; display: block; }
+    .photo-clear-btn {
+      position: absolute; top: 8px; right: 8px; background: rgba(15, 23, 42, 0.78); color: #fff;
+      padding: 5px 9px; border-radius: 8px; font-size: 12px;
+    }
+
+    /* Confirmación Cierre de Ruta */
+    .close-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .cs-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: center; }
+    .cs-card small { display: block; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .cs-card strong { font-size: 18px; font-weight: 800; color: var(--text); }
+    .cs-card.warn-pend { background: #fef2f2; border-color: #fca5a5; }
+    .cs-card.warn-pend strong { color: var(--danger); }
+
+    .qr-box { text-align: center; background: var(--surface-soft); border: 1.5px dashed var(--border-strong); border-radius: 14px; padding: 16px; margin: 14px 0; }
+    .qr-box canvas { border-radius: 10px; background: #fff; padding: 8px; border: 1px solid var(--border); }
+    .folio-pill { display: inline-block; background: var(--danger-soft); color: #991b1b; font-weight: 800; font-size: 20px; padding: 5px 16px; border-radius: 10px; letter-spacing: 0.6px; border: 1px solid #fecaca; }
+    .foto-frame { width: 100%; height: 420px; border: 1px solid var(--border); border-radius: 10px; background: #0f172a; }
+    .empty-card { text-align: center; padding: 30px 16px; color: var(--muted); font-size: 13.5px; }
+    .empty-card i { display: block; font-size: 32px; margin-bottom: 8px; opacity: 0.4; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      padding: 11px 16px; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28); z-index: 500; max-width: 92vw;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .toast.ok { background: var(--success); }
+    .toast.warn { background: #b45309; }
+    .toast.err { background: var(--danger); }
+  </style>
+</head>
+<body>
+
+<!-- 1. LOGIN -->
+<section id="loginView">
+  <div class="login-card">
+    <div class="login-logo">
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10" alt="CY Alimentos" />
+    </div>
+    <h2>Entregas en Ruta</h2>
+    <p>Aplicación Móvil de Choferes — CY Alimentos</p>
+    <form id="loginForm">
+      <div class="field-group">
+        <label>Código de Usuario (ej. CHF-001)</label>
+        <input id="loginUser" type="text" placeholder="CHF-001" required autocomplete="username" />
+      </div>
+      <div class="field-group">
+        <label>Contraseña</label>
+        <input id="loginPass" type="password" placeholder="••••••••" required autocomplete="current-password" />
+      </div>
+      <button type="submit" id="btnLogin" class="btn-primary btn-block" style="padding:12px;">
+        <i class="bi bi-box-arrow-in-right"></i> Ingresar
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- 2. APP PRINCIPAL DE CAMPO -->
+<div id="appView" class="hidden">
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">
+          <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQzEs5LqNt5_i891OEviqoNrjh39RIeB1vqIrjrO5mXyojdT8c10UdAALF2&s=10" alt="CY Alimentos" />
+        </div>
+        <div class="brand-text">
+          <h1>Entregas en Ruta</h1>
+          <small id="userLabel"></small>
+        </div>
+      </div>
+      <div class="header-right">
+        <span id="roleModePill" class="mode-pill hidden"></span>
+        <span id="netPill" class="net-pill online"><span class="net-dot"></span><span id="netLabel">En línea</span></span>
+        <button class="btn-header" onclick="cerrarSesion()" title="Cerrar sesión">
+          <i class="bi bi-box-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER OFFLINE / COLA -->
+  <div id="syncBanner" class="sync-banner hidden">
+    <div class="sync-banner-inner">
+      <span id="syncBannerText"><i class="bi bi-cloud-slash"></i> Sin conexión</span>
+      <button id="btnSyncNow" type="button" class="btn-warn btn-sm hidden" onclick="sincronizarCola(true)">
+        <i class="bi bi-cloud-arrow-up-fill"></i> Sincronizar
+      </button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- VISTA A: LISTA DE RUTAS -->
+    <section id="rutasView">
+      <div class="section-bar">
+        <h2 class="section-title"><i class="bi bi-truck"></i> <span id="rutasTitle">Mis Rutas</span></h2>
+        <div style="display:flex; gap:6px;">
+          <button id="btnToggleCerradas" class="btn-outline btn-sm" onclick="toggleMostrarCerradas()">
+            <i class="bi bi-clock-history"></i> Ver cerradas
+          </button>
+          <button class="btn-outline btn-sm" onclick="cargarMisRutas()">
+            <i class="bi bi-arrow-clockwise"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="rutasSearchWrap" class="search-wrap hidden">
+        <i class="bi bi-search"></i>
+        <input id="rutasSearch" type="text" placeholder="Buscar ruta por folio, chofer, unidad o fecha..." oninput="renderRutas()" />
+      </div>
+
+      <div id="rutasList"></div>
+    </section>
+
+    <!-- VISTA B: DETALLE DE RUTA -->
+    <section id="detalleView" class="hidden">
+      <div class="section-bar">
+        <button class="btn-outline btn-sm" onclick="volverARutas()">
+          <i class="bi bi-arrow-left"></i> Volver a Rutas
+        </button>
+        <button class="btn-outline btn-sm" onclick="cargarDetalleRuta(rutaActual.folio_ruta)">
+          <i class="bi bi-arrow-clockwise"></i> Actualizar
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="route-top">
+          <div>
+            <div class="route-folio" id="detFolio"></div>
+            <div class="route-sub" id="detMeta"></div>
+          </div>
+          <span id="detBadge" class="badge"></span>
+        </div>
+
+        <div class="progress-bar"><div id="detProgressFill" class="progress-fill" style="width:0%"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--muted); font-weight:600;">
+          <span id="detProgressText">0 de 0 facturas</span>
+          <span id="detImporte" style="color:var(--text);"></span>
+        </div>
+
+        <div class="mini-stats">
+          <div class="ms-pill"><small>Pend.</small><strong id="stPend">0</strong></div>
+          <div class="ms-pill ok"><small>Entreg.</small><strong id="stEnt">0</strong></div>
+          <div class="ms-pill nc"><small>NC</small><strong id="stNC">0</strong></div>
+          <div class="ms-pill re"><small>Reenvío</small><strong id="stReenv">0</strong></div>
+        </div>
+
+        <div class="corte-box">
+          <button type="button" class="corte-toggle" onclick="toggleCorteBox()">
+            <span><i class="bi bi-cash-stack"></i> Corte rápido para liquidación (<strong id="corteEfectivoTop">$0.00</strong> efec.)</span>
+            <i id="corteChev" class="bi bi-chevron-down"></i>
+          </button>
+          <div id="corteGrid" class="corte-grid hidden"></div>
+        </div>
+
+        <div id="closedLockBanner" class="lock-banner hidden"></div>
+
+        <div style="display:grid; gap:8px; margin-top:12px;">
+          <button id="btnIniciarRuta" class="btn-primary btn-block hidden" onclick="ejecutarCambioEstatusRuta('EN_RUTA')">
+            <i class="bi bi-play-circle-fill"></i> Iniciar Ruta (Salida de CEDIS)
+          </button>
+          <button id="btnCerrarRuta" class="btn-success btn-block hidden" onclick="abrirModalCerrarRuta()">
+            <i class="bi bi-flag-fill"></i> Cerrar Ruta (Llegada a CEDIS)
+          </button>
+          <button id="btnReabrirRuta" class="btn-soft-warn btn-block hidden" onclick="reabrirRutaSupervision()">
+            <i class="bi bi-unlock-fill"></i> Reabrir Ruta a EN_RUTA (Admin / Logística)
+          </button>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <i class="bi bi-search"></i>
+        <input id="invSearch" type="text" placeholder="Buscar factura, cliente o colonia..." oninput="renderFacturas()" />
+      </div>
+
+      <div class="chip-row" id="filterChips">
+        <button type="button" class="chip active" data-f="TODAS" onclick="cambiarFiltroFacturas('TODAS')">Todas</button>
+        <button type="button" class="chip" data-f="PENDIENTES" onclick="cambiarFiltroFacturas('PENDIENTES')">Pendientes</button>
+        <button type="button" class="chip" data-f="ENTREGADO" onclick="cambiarFiltroFacturas('ENTREGADO')">Entregadas</button>
+        <button type="button" class="chip" data-f="INCIDENCIAS" onclick="cambiarFiltroFacturas('INCIDENCIAS')">NC / Reenvíos</button>
+      </div>
+
+      <div id="facturasList"></div>
+    </section>
+  </div>
+</div>
+
+<!-- MODAL 1: CAPTURA / MODIFICACIÓN DE ENTREGA -->
+<div id="entregaModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-clipboard2-check"></i> <span id="emTitulo">Registrar Entrega</span></h3>
+      <button class="btn-outline btn-sm" onclick="cerrarModalEntrega()"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div id="emInfo" style="background:var(--surface-soft); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:12px; line-height:1.45;"></div>
+
+    <div id="emHoraFija" class="info-pill-box hidden"></div>
+
+    <div id="emChoferAviso" class="warn-note-box hidden">
+      <i class="bi bi-shield-lock-fill" style="font-size:16px; flex-shrink:0; margin-top:1px;"></i>
+      <span>Revisa bien el estatus, método de pago y foto antes de guardar. Una vez registrado, solo Logística o Administración podrá modificarlo.</span>
+    </div>
+
+    <label>Estatus de Entrega *</label>
+    <div class="status-grid" id="statusGrid">
+      <div class="status-opt" data-st="ENTREGADO" onclick="seleccionarEstatus('ENTREGADO')">
+        <i class="bi bi-check-circle-fill"></i> Entregado
+      </div>
+      <div class="status-opt" data-st="NOTA_CREDITO" onclick="seleccionarEstatus('NOTA_CREDITO')">
+        <i class="bi bi-receipt-cutoff"></i> Nota de Crédito (Total)
+      </div>
+      <div class="status-opt" data-st="ENTREGA_PARCIAL" onclick="seleccionarEstatus('ENTREGA_PARCIAL')">
+        <i class="bi bi-box-seam"></i> Entrega Parcial (NC)
+      </div>
+      <div class="status-opt" data-st="REENVIO" onclick="seleccionarEstatus('REENVIO')">
+        <i class="bi bi-arrow-return-left"></i> Reenvío
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label>Tipo de Pago Real</label>
+      <select id="emPago">
+        <option value="EFECTIVO">EFECTIVO</option>
+        <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+        <option value="TARJETA / TERMINAL">TARJETA / TERMINAL</option>
+        <option value="CREDITO">CRÉDITO</option>
+        <option value="CHEQUE">CHEQUE</option>
+        <option value="NO APLICA">NO APLICA</option>
+      </select>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <label id="emComentLabel">Comentario (opcional)</label>
+      <textarea id="emComentario" placeholder="Ej. Se regresan 2 cajas de pollo por empaque dañado..."></textarea>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label id="emFotoLabel">Evidencia Fotográfica (con sello automático de fecha y hora)</label>
+      <input id="emFotoCam" class="file-hidden" type="file" accept="image/*" capture="environment" onchange="procesarFotoSeleccionada(this)" />
+      <input id="emFotoGal" class="file-hidden" type="file" accept="image/*" onchange="procesarFotoSeleccionada(this)" />
+      <div class="photo-btns">
+        <button type="button" class="btn-outline" onclick="document.getElementById('emFotoCam').click()">
+          <i class="bi bi-camera-fill"></i> Tomar foto
+        </button>
+        <button type="button" class="btn-outline" onclick="document.getElementById('emFotoGal').click()">
+          <i class="bi bi-images"></i> Galería
+        </button>
+      </div>
+
+      <div id="emPreviewWrap" class="photo-preview-wrap hidden">
+        <img id="emPreview" class="photo-preview" alt="Vista previa" />
+        <button type="button" class="photo-clear-btn" onclick="limpiarFotoSeleccionada()">
+          <i class="bi bi-x-lg"></i> Quitar
+        </button>
+      </div>
+      <div id="emFotoExistente" style="font-size:12.5px; margin-top:8px;"></div>
+    </div>
+
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn-outline" style="flex:1;" onclick="cerrarModalEntrega()">Cancelar</button>
+      <button type="button" id="btnGuardarEntrega" class="btn-primary" style="flex:2;" onclick="guardarEntrega()">
+        <i class="bi bi-check2-circle"></i> Guardar Registro
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 2: CONFIRMACIÓN SEGURA DE CIERRE DE RUTA -->
+<div id="cerrarRutaModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 style="color:#92400e;"><i class="bi bi-exclamation-triangle-fill" style="color:var(--warn);"></i> ¿Seguro que deseas cerrar la ruta?</h3>
+      <button class="btn-outline btn-sm" onclick="cerrarModalConfirmCierre()"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <p style="margin:0 0 8px; font-size:13.5px; color:var(--text); line-height:1.45;">
+      Antes de cerrar la ruta <strong id="cierreFolioTxt"></strong>, verifica que todas tus entregas, métodos de pago y evidencias estén correctos.
+    </p>
+
+    <div id="cerrarRutaResumen" class="close-summary-grid"></div>
+
+    <div id="cerrarRutaPendWarn" class="warn-note-box hidden" style="background:#fef2f2; border-color:#fca5a5; color:#991b1b;">
+      <i class="bi bi-exclamation-octagon-fill" style="font-size:18px; flex-shrink:0;"></i>
+      <span id="cerrarRutaPendTxt"></span>
+    </div>
+
+    <div class="warn-note-box">
+      <i class="bi bi-lock-fill" style="font-size:16px; flex-shrink:0; margin-top:1px;"></i>
+      <span>Una vez cerrada la ruta, quedará bloqueada y ya no podrás registrar ni modificar entregas desde tu cuenta.</span>
+    </div>
+
+    <div style="display:grid; gap:8px; margin-top:14px;">
+      <button type="button" id="btnConfirmarCierre" class="btn-success btn-block" onclick="confirmarCierreRutaDefinitivo()">
+        <i class="bi bi-check2-circle"></i> Sí, todo está correcto — Cerrar Ruta
+      </button>
+      <button type="button" class="btn-outline btn-block" onclick="cerrarModalConfirmCierre()">
+        <i class="bi bi-arrow-left"></i> Cancelar y revisar ruta
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 3: COMPROBANTE OFICIAL DE NOTA DE CRÉDITO -->
+<div id="ncModal" class="modal-backdrop hidden">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-patch-check-fill" style="color:var(--success);"></i> Comprobante Oficial NC</h3>
+      <button class="btn-outline btn-sm" onclick="cerrarModalNC()"><i class="bi bi-x-lg"></i></button>
+    </div>
+
+    <div style="text-align:center;">
+      <div style="font-size:11.5px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:5px;">Folio Oficial de Nota de Crédito</div>
+      <div id="ncFolioText" class="folio-pill"></div>
+      <div id="ncResumen" style="font-size:13.5px; color:var(--text); margin-top:8px; line-height:1.4;"></div>
+    </div>
+
+    <div class="qr-box">
+      <canvas id="qrPreviewCanvas"></canvas>
+      <div style="font-size:12px; color:var(--muted); margin-top:8px;">
+        El cliente puede escanear este QR para verificar la autenticidad y el estatus en tiempo real.
+      </div>
+    </div>
+
+    <div style="display:grid; gap:8px;">
+      <button class="btn-wa btn-block" onclick="enviarLinkWhatsApp()">
+        <i class="bi bi-whatsapp" style="font-size:17px;"></i> Enviar comprobante por WhatsApp
+      </button>
+      <button class="btn-primary btn-block" onclick="compartirComprobantePDF()">
+        <i class="bi bi-share-fill"></i> Compartir archivo PDF
+      </button>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button class="btn-outline btn-sm" onclick="descargarComprobantePDF()"><i class="bi bi-download"></i> Descargar PDF</button>
+        <button class="btn-outline btn-sm" onclick="abrirValidadorQR()"><i class="bi bi-qr-code"></i> Ver página QR</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL 4: VISOR DE FOTO -->
+<div id="fotoModal" class="modal-backdrop hidden" onclick="if(event.target===this) cerrarModalFoto()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3><i class="bi bi-image"></i> <span id="fotoModalTitle">Evidencia</span></h3>
+      <div style="display:flex; gap:6px;">
+        <a id="fotoOpenLink" href="#" target="_blank" class="btn-link btn-outline btn-sm hidden">
+          <i class="bi bi-box-arrow-up-right"></i> Drive
+        </a>
+        <button class="btn-outline btn-sm" onclick="cerrarModalFoto()"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <div id="fotoModalBody"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const SUPABASE_URL = 'https://nuhywsdqbtjeupdumkjn.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_c-8Jz5K29YqHtxGStgTevQ_tkG1oYtO';
+  const DRIVE_UPLOAD_URL = 'https://script.google.com/macros/s/AKfycbxH9KykgPCmLLgRMHgTfXnvCRNXF0I56suJkTb0glsjzvmcNQ0YR2c2NKUlXxJWb0i7/exec';
+  const VALIDADOR_ARCHIVO = 'index.html';
+  const LOGO_PDF_URL = '';
+  const SELLO_PDF_URL = '';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let usuarioActual = null;
+  let rutas = [];
+  let mostrarCerradas = false;
+  let rutaActual = null;
+  let facturas = [];
+  let filtroFacturas = 'TODAS';
+  let facturaEditando = null;
+  let estatusSeleccionado = 'ENTREGADO';
+  let fotoComprimidaBase64 = null;
+  let ncActualPDF = null;
+  let sincronizando = false;
+  let colaCache = [];
+  let toastTimer = null;
+
+  // PERMISOS POR ROL
+  function esAdminOLogistica() {
+    return usuarioActual && ['admin', 'logistica'].includes(usuarioActual.rol);
+  }
+  function rutaEstaCerrada() {
+    return ['CERRADA', 'CANCELADA'].includes(rutaActual?.estatus_ruta);
+  }
+  function puedeModificarFactura(f) {
+    if (esAdminOLogistica()) return true;
+    return !rutaEstaCerrada() && !f.entrega;
+  }
+
+  // MOTOR OFFLINE: INDEXEDDB
+  const IDB_NAME = 'CYA_Choferes_Offline_v1';
+  let idbPromise = null;
+
+  function openIDB() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv', { keyPath: 'key' });
+        if (!db.objectStoreNames.contains('queue')) db.createObjectStore('queue', { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    return idbPromise;
+  }
+
+  async function kvSet(key, value) {
+    try {
+      const db = await openIDB();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put({ key, value, updatedAt: Date.now() });
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+  }
+
+  async function kvGet(key) {
+    try {
+      const db = await openIDB();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = () => res(req.result ? req.result.value : null);
+        req.onerror = () => rej(req.error);
+      });
+    } catch { return null; }
+  }
+
+  async function kvDelete(key) {
+    try {
+      const db = await openIDB();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').delete(key);
+        tx.oncomplete = () => res();
+        tx.onerror = () => rej(tx.error);
+      });
+    } catch {}
+  }
+
+  async function queuePut(item) {
+    const db = await openIDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('queue', 'readwrite');
+      tx.objectStore('queue').put(item);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    await refrescarEstadoRedYCola();
+  }
+
+  async function queueDelete(id) {
+    const db = await openIDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('queue', 'readwrite');
+      tx.objectStore('queue').delete(id);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    await refrescarEstadoRedYCola();
+  }
+
+  async function queueGetAll() {
+    try {
+      const db = await openIDB();
+      const list = await new Promise((res, rej) => {
+        const tx = db.transaction('queue', 'readonly');
+        const req = tx.objectStore('queue').getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+      return list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+    } catch { return []; }
+  }
+
+  function esErrorDeRed(err) {
+    if (!navigator.onLine) return true;
+    const msg = String(err?.message || err || '').toLowerCase();
+    return msg.includes('failed to fetch') || msg.includes('networkerror') ||
+      msg.includes('network request failed') || msg.includes('load failed') ||
+      msg.includes('timeout') || msg.includes('fetch');
+  }
+
+  async function refrescarEstadoRedYCola() {
+    colaCache = await queueGetAll();
+    const online = navigator.onLine;
+    const n = colaCache.length;
+
+    const pill = document.getElementById('netPill');
+    const lbl = document.getElementById('netLabel');
+    pill.className = 'net-pill ' + (online ? 'online' : 'offline');
+    lbl.textContent = online ? (n > 0 ? `En línea (${n})` : 'En línea') : 'Sin señal';
+
+    const banner = document.getElementById('syncBanner');
+    const txt = document.getElementById('syncBannerText');
+    const btn = document.getElementById('btnSyncNow');
+
+    if (!online && n === 0) {
+      banner.className = 'sync-banner offline-only';
+      txt.innerHTML = '<i class="bi bi-wifi-off"></i> Modo sin señal activo — Tus entregas se guardarán en el teléfono.';
+      btn.classList.add('hidden');
+    } else if (!online && n > 0) {
+      banner.className = 'sync-banner offline-only';
+      txt.innerHTML = `<i class="bi bi-cloud-slash-fill"></i> Sin señal · ${n} registro(s) guardado(s) en espera de internet.`;
+      btn.classList.add('hidden');
+    } else if (online && n > 0) {
+      banner.className = 'sync-banner';
+      txt.innerHTML = `<i class="bi bi-cloud-arrow-up"></i> Tienes ${n} registro(s) pendiente(s) por subir.`;
+      btn.classList.remove('hidden');
+      btn.disabled = sincronizando;
+      btn.innerHTML = sincronizando
+        ? '<i class="bi bi-hourglass-split"></i> Subiendo...'
+        : `<i class="bi bi-cloud-arrow-up-fill"></i> Sincronizar (${n})`;
+    } else {
+      banner.classList.add('hidden');
+    }
+  }
+
+  async function sincronizarCola(manual = false) {
+    if (sincronizando) return;
+    if (!navigator.onLine) {
+      if (manual) showToast('Aún no hay señal de internet.', 'warn');
+      return;
+    }
+
+    const items = await queueGetAll();
+    if (!items.length) return;
+
+    sincronizando = true;
+    await refrescarEstadoRedYCola();
+
+    let subidos = 0, errores = 0, huboNC = false;
+
+    for (const item of items) {
+      if (!navigator.onLine) break;
+      try {
+        if (item.kind === 'ruta_estatus') {
+          const { error } = await sb.from('rutas').update(item.patch).eq('folio_ruta', item.folio_ruta);
+          if (error) throw new Error(error.message);
+          await queueDelete(item.id);
+          subidos++;
+        } else if (item.kind === 'entrega') {
+          let evidenciaUrl = item.payload.evidencia_url || null;
+
+          if (item.photoBase64 && (!evidenciaUrl || item.replacePhoto)) {
+            evidenciaUrl = await subirFotoADrive(item.photoFilename, item.photoBase64);
+            item.payload.evidencia_url = evidenciaUrl;
+            item.photoBase64 = null;
+            item.replacePhoto = false;
+            await queuePut(item);
+          }
+
+          if (item.marcarEnRuta) {
+            await sb.from('rutas')
+              .update({ estatus_ruta: 'EN_RUTA', hora_salida: item.payload.hora_registro })
+              .eq('folio_ruta', item.folio_ruta)
+              .eq('estatus_ruta', 'ASIGNADA');
+          }
+
+          let error = null;
+          if (item.isUpdate && esAdminOLogistica()) {
+            const res = await sb.from('entregas_registro').update({
+              estatus: item.payload.estatus,
+              tipo_pago_real: item.payload.tipo_pago_real,
+              comentario: item.payload.comentario,
+              evidencia_url: item.payload.evidencia_url
+            }).eq('ruta_factura_id', item.payload.ruta_factura_id);
+            error = res.error;
+          } else {
+            const res = await sb.from('entregas_registro').insert([item.payload]);
+            if (res.error && res.error.code !== '23505') error = res.error;
+          }
+
+          if (error) throw new Error(error.message);
+          if (['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(item.payload.estatus)) huboNC = true;
+          await queueDelete(item.id);
+          subidos++;
+        }
+      } catch (err) {
+        errores++;
+        if (esErrorDeRed(err)) break;
+      }
+    }
+
+    sincronizando = false;
+    await refrescarEstadoRedYCola();
+
+    if (subidos > 0) {
+      showToast(
+        huboNC
+          ? `Sincronizados ${subidos} registro(s). Los folios oficiales NC ya están listos.`
+          : `Se sincronizaron ${subidos} registro(s) correctamente.`
+      );
+      if (rutaActual) await cargarDetalleRuta(rutaActual.folio_ruta);
+      else if (usuarioActual) await cargarMisRutas();
+    } else if (manual && errores > 0) {
+      showToast('No se pudieron subir algunos pendientes; verifica tu señal o permisos.', 'warn');
+    }
+  }
+
+  window.addEventListener('online', async () => {
+    await refrescarEstadoRedYCola();
+    if (usuarioActual) sincronizarCola(false);
+  });
+  window.addEventListener('offline', () => refrescarEstadoRedYCola());
+
+  setInterval(() => {
+    if (usuarioActual && navigator.onLine && colaCache.length > 0 && !sincronizando) sincronizarCola(false);
+  }, 45000);
+
+  // UTILIDADES
+  function showToast(msg, tipo = 'ok') {
+    const el = document.getElementById('toast');
+    const cls = tipo === true ? 'ok' : (tipo === false ? 'err' : tipo);
+    const ico = cls === 'ok' ? 'bi-check-circle-fill' : (cls === 'warn' ? 'bi-cloud-arrow-up-fill' : 'bi-exclamation-triangle-fill');
+    el.innerHTML = `<i class="bi ${ico}"></i> <span>${esc(msg)}</span>`;
+    el.className = 'toast ' + cls;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
+  }
+
+  function esc(str) { return String(str ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function escJs(str) { return String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+  function norm(str) { return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
+  function money(n) { return '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function formatHora(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return isNaN(d) ? '' : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+  }
+  function formatFechaHora(iso) {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    return isNaN(d) ? '-' : d.toLocaleString('es-MX');
+  }
+  function labelEstatus(st) {
+    return { ENTREGADO: 'Entregado', NOTA_CREDITO: 'Nota de Crédito', ENTREGA_PARCIAL: 'Entrega Parcial (NC)', REENVIO: 'Reenvío' }[st] || 'Pendiente';
+  }
+  function estatusNcLegible(st) {
+    return {
+      PENDIENTE_REVISION: 'Registrada — Pendiente de revisión por Cobranza',
+      EN_PROCESO: 'En proceso por Crédito y Cobranza',
+      APLICADA: 'Nota de Crédito Aplicada',
+      RECHAZADA: 'Rechazada — Consultar con su asesor'
+    }[st] || st;
+  }
+  function obtenerUrlValidador(folioNc) {
+    try {
+      const base = new URL(VALIDADOR_ARCHIVO, window.location.href);
+      base.search = ''; base.hash = '';
+      base.searchParams.set('folio', folioNc);
+      return base.href;
+    } catch { return `${VALIDADOR_ARCHIVO}?folio=${encodeURIComponent(folioNc)}`; }
+  }
+  function extraerDriveId(url) {
+    if (!url) return null;
+    const m = String(url).match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    return m ? m[1] : null;
+  }
+
+  function abrirModalFoto(urlOrData, titulo = 'Evidencia fotográfica') {
+    if (!urlOrData) return;
+    document.getElementById('fotoModalTitle').textContent = titulo;
+    const openLink = document.getElementById('fotoOpenLink');
+    const esLocal = String(urlOrData).startsWith('data:image');
+    openLink.classList.toggle('hidden', esLocal);
+    if (!esLocal) openLink.href = urlOrData;
+
+    const id = esLocal ? null : extraerDriveId(urlOrData);
+    document.getElementById('fotoModalBody').innerHTML = id
+      ? `<iframe class="foto-frame" src="https://drive.google.com/file/d/${encodeURIComponent(id)}/preview" allow="autoplay"></iframe>`
+      : `<img src="${esc(urlOrData)}" alt="Evidencia" style="width:100%; max-height:420px; object-fit:contain; border-radius:10px; background:#0f172a;" />`;
+    document.getElementById('fotoModal').classList.remove('hidden');
+  }
+
+  function cerrarModalFoto() {
+    document.getElementById('fotoModal').classList.add('hidden');
+    document.getElementById('fotoModalBody').innerHTML = '';
+  }
+
+  function abrirMapaFactura(rfId) {
+    const f = facturas.find(x => x.id === rfId);
+    if (!f) return;
+    const query = [f.razon_social, f.sucursal_colonia, f.zona, 'Sonora', 'Mexico'].filter(Boolean).join(', ');
+    window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`, '_blank');
+  }
+
+  function toggleCorteBox() {
+    const hidden = document.getElementById('corteGrid').classList.toggle('hidden');
+    document.getElementById('corteChev').className = hidden ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+  }
+
+  // AUTENTICACIÓN
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!navigator.onLine) return showToast('Necesitas conexión a internet para iniciar sesión por primera vez.', 'warn');
+
+    const btn = document.getElementById('btnLogin');
+    const rawUser = document.getElementById('loginUser').value.trim();
+    const password = document.getElementById('loginPass').value;
+    const email = rawUser.includes('@') ? rawUser.toLowerCase() : `${rawUser.toLowerCase()}@cya.local`;
+
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Verificando...';
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Ingresar';
+
+    if (error) return showToast('Credenciales inválidas: ' + error.message, false);
+    await iniciarApp(data.user);
+  });
+
+  async function cerrarSesion() {
+    const pendientes = await queueGetAll();
+    if (pendientes.length > 0 && !confirm(`Tienes ${pendientes.length} entrega(s) pendiente(s) de subir. ¿Salir de todos modos?`)) return;
+    await kvDelete('perfil_activo');
+    try { await sb.auth.signOut(); } catch {}
+    location.reload();
+  }
+
+  async function verificarSesionInicial() {
+    await refrescarEstadoRedYCola();
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) { await iniciarApp(session.user); return; }
+    } catch {}
+
+    if (!navigator.onLine) {
+      const perfilLocal = await kvGet('perfil_activo');
+      if (perfilLocal) { activarInterfazConPerfil(perfilLocal); await cargarMisRutas(); }
+    }
+  }
+
+  async function iniciarApp(user) {
+    let perfil = null;
+    if (navigator.onLine) {
+      const { data, error } = await sb.from('perfiles').select('id, codigo_empleado, nombre, rol, activo').eq('id', user.id).single();
+      if (!error && data) { perfil = data; await kvSet('perfil_activo', perfil); }
+    }
+    if (!perfil) perfil = await kvGet('perfil_activo');
+
+    if (!perfil || !perfil.activo) {
+      if (navigator.onLine) await sb.auth.signOut();
+      return showToast('Tu usuario no tiene perfil activo.', false);
+    }
+    if (!['chofer', 'admin', 'logistica'].includes(perfil.rol)) {
+      if (navigator.onLine) await sb.auth.signOut();
+      return showToast('Esta app es exclusiva para Choferes, Logística y Administración.', false);
+    }
+
+    activarInterfazConPerfil(perfil);
+    await cargarMisRutas();
+    if (navigator.onLine) sincronizarCola(false);
+  }
+
+  function activarInterfazConPerfil(perfil) {
+    usuarioActual = perfil;
+    document.getElementById('loginView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userLabel').textContent = `${perfil.nombre} (${perfil.codigo_empleado})`;
+
+    const pill = document.getElementById('roleModePill');
+    if (esAdminOLogistica()) {
+      pill.textContent = perfil.rol === 'admin' ? 'ADMIN' : 'LOGÍSTICA';
+      pill.classList.remove('hidden');
+      document.getElementById('rutasTitle').textContent = 'Todas las Rutas';
+      document.getElementById('rutasSearchWrap').classList.remove('hidden');
+    } else {
+      pill.classList.add('hidden');
+      document.getElementById('rutasTitle').textContent = 'Mis Rutas';
+      document.getElementById('rutasSearchWrap').classList.add('hidden');
+    }
+  }
+
+  // RUTAS
+  function toggleMostrarCerradas() {
+    mostrarCerradas = !mostrarCerradas;
+    document.getElementById('btnToggleCerradas').innerHTML = mostrarCerradas
+      ? '<i class="bi bi-truck"></i> Solo activas'
+      : '<i class="bi bi-clock-history"></i> Ver cerradas';
+    cargarMisRutas();
+  }
+
+  async function precachearRutasActivas(listaRutas) {
+    if (!navigator.onLine) return;
+    const activas = listaRutas.filter(r => ['ASIGNADA', 'EN_RUTA'].includes(r.estatus_ruta)).slice(0, 5);
+    for (const r of activas) {
+      try {
+        const { data: det } = await sb.from('ruta_facturas')
+          .select(`*, entregas_registro (*), notas_credito (*)`).eq('folio_ruta', r.folio_ruta).order('orden', { ascending: true });
+        if (det) await kvSet('ruta_det_' + r.folio_ruta, { ruta: r, detalle: det });
+      } catch {}
+    }
+  }
+
+  async function cargarMisRutas() {
+    const cont = document.getElementById('rutasList');
+    cont.innerHTML = '<div class="card empty-card"><i class="bi bi-hourglass-split"></i>Cargando rutas...</div>';
+    await refrescarEstadoRedYCola();
+
+    let cargadoOnline = false;
+    if (navigator.onLine) {
+      try {
+        const limite = esAdminOLogistica() ? 60 : 30;
+        let q = sb.from('rutas').select('*').order('fecha', { ascending: false }).order('creado_en', { ascending: false }).limit(limite);
+        if (!mostrarCerradas) q = q.in('estatus_ruta', ['ASIGNADA', 'EN_RUTA']);
+        const { data, error } = await q;
+        if (!error && data) {
+          rutas = data;
+          cargadoOnline = true;
+          await kvSet('rutas_list_' + (mostrarCerradas ? 'all' : 'act'), rutas);
+          precachearRutasActivas(rutas);
+        }
+      } catch {}
+    }
+
+    if (!cargadoOnline) {
+      rutas = await kvGet('rutas_list_' + (mostrarCerradas ? 'all' : 'act')) || await kvGet('rutas_list_act') || [];
+      if (!navigator.onLine && rutas.length) showToast('Mostrando rutas guardadas en el teléfono (modo offline).', 'warn');
+    }
+
+    for (const r of rutas) {
+      for (const c of colaCache.filter(q => q.kind === 'ruta_estatus' && q.folio_ruta === r.folio_ruta)) {
+        Object.assign(r, c.patch);
+      }
+    }
+    renderRutas();
+  }
+
+  function renderRutas() {
+    const q = norm(document.getElementById('rutasSearch')?.value || '');
+    const lista = rutas.filter(r => !q || norm(`${r.folio_ruta} ${r.fecha} ${r.unidad} ${r.chofer_nombre} ${r.estatus_ruta}`).includes(q));
+    const cont = document.getElementById('rutasList');
+
+    if (!lista.length) {
+      cont.innerHTML = `<div class="card empty-card"><i class="bi bi-check2-circle"></i>No hay rutas ${mostrarCerradas ? 'registradas' : 'activas asignadas'} en esta vista.</div>`;
+      return;
+    }
+
+    cont.innerHTML = lista.map(r => {
+      const cls = (r.estatus_ruta || '').toLowerCase();
+      const pendSync = colaCache.filter(item => item.folio_ruta === r.folio_ruta).length;
+      return `
+        <div class="card route-card ${esc(cls)}" onclick="cargarDetalleRuta('${escJs(r.folio_ruta)}')">
+          <div class="route-top">
+            <div>
+              <div class="route-folio">${esc(r.folio_ruta)}</div>
+              <div class="route-sub">
+                <i class="bi bi-calendar3"></i> ${esc(r.fecha)} · ${esc(r.turno || 'LOCAL')}<br>
+                <i class="bi bi-truck"></i> Unidad <strong>${esc(r.unidad || '-')}</strong> · ${esc(r.chofer_nombre || '-')}
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+              <span class="badge ${esc(cls)}">${esc(r.estatus_ruta)}</span>
+              ${pendSync > 0 ? `<span class="badge offline_sync"><i class="bi bi-cloud-slash"></i> ${pendSync} pend.</span>` : ''}
+            </div>
+          </div>
+          <div class="route-metrics">
+            <div class="rm-item"><small>Facturas</small><strong>${r.facturas_total || 0}</strong></div>
+            <div class="rm-item"><small>Kilos / Cajas</small><strong>${Number(r.kilos_total || 0).toFixed(0)} / ${Number(r.bultos_total || 0)}</strong></div>
+            <div class="rm-item"><small>Importe</small><strong>${money(r.importe_total)}</strong></div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function volverARutas() {
+    rutaActual = null;
+    filtroFacturas = 'TODAS';
+    document.getElementById('invSearch').value = '';
+    document.getElementById('detalleView').classList.add('hidden');
+    document.getElementById('rutasView').classList.remove('hidden');
+    cargarMisRutas();
+  }
+
+  // DETALLE DE RUTA Y FACTURAS
+  async function cargarDetalleRuta(folio) {
+    await refrescarEstadoRedYCola();
+    let ruta = null, det = null;
+
+    if (navigator.onLine) {
+      try {
+        const [{ data: rData, error: errR }, { data: dData, error: errD }] = await Promise.all([
+          sb.from('rutas').select('*').eq('folio_ruta', folio).single(),
+          sb.from('ruta_facturas').select(`*, entregas_registro (*), notas_credito (*)`).eq('folio_ruta', folio).order('orden', { ascending: true })
+        ]);
+        if (!errR && !errD && rData) {
+          ruta = rData; det = dData || [];
+          await kvSet('ruta_det_' + folio, { ruta, detalle: det });
+        }
+      } catch {}
+    }
+
+    if (!ruta) {
+      const cached = await kvGet('ruta_det_' + folio);
+      if (cached) {
+        ruta = { ...cached.ruta }; det = cached.detalle || [];
+        if (!navigator.onLine) showToast('Trabajando con copia local de la ruta (sin señal).', 'warn');
+      } else {
+        return showToast('Esta ruta aún no está descargada para uso sin señal. Ábrela con internet una vez.', false);
+      }
+    }
+
+    for (const q of colaCache.filter(x => x.kind === 'ruta_estatus' && x.folio_ruta === folio)) Object.assign(ruta, q.patch);
+
+    rutaActual = ruta;
+    facturas = (det || []).map(f => {
+      const entregaBase = Array.isArray(f.entregas_registro) ? (f.entregas_registro[0] || null) : (f.entregas_registro || null);
+      const ncBase = Array.isArray(f.notas_credito) ? (f.notas_credito[0] || null) : (f.notas_credito || null);
+      const pending = colaCache.find(q => q.kind === 'entrega' && q.payload?.ruta_factura_id === f.id);
+
+      let entrega = entregaBase;
+      if (pending) {
+        entrega = {
+          ...(entregaBase || {}),
+          ...pending.payload,
+          hora_registro: entregaBase?.hora_registro || pending.payload.hora_registro,
+          _offlinePending: true,
+          _localPhotoDataUrl: pending.photoBase64 ? ('data:image/jpeg;base64,' + pending.photoBase64) : null
+        };
+      }
+      return { ...f, entrega, nc: ncBase };
+    });
+
+    document.getElementById('rutasView').classList.add('hidden');
+    document.getElementById('detalleView').classList.remove('hidden');
+    renderEncabezadoDetalle();
+    renderFacturas();
+  }
+
+  function renderEncabezadoDetalle() {
+    const r = rutaActual;
+    document.getElementById('detFolio').textContent = r.folio_ruta;
+    document.getElementById('detMeta').innerHTML =
+      `${esc(r.fecha)} · ${esc(r.turno || '')} · Unidad <strong>${esc(r.unidad || '-')}</strong> · ${esc(r.chofer_nombre || '-')}`;
+
+    const badge = document.getElementById('detBadge');
+    badge.textContent = r.estatus_ruta;
+    badge.className = 'badge ' + (r.estatus_ruta || '').toLowerCase();
+
+    const total = facturas.length;
+    const ent = facturas.filter(f => f.entrega?.estatus === 'ENTREGADO').length;
+    const nc = facturas.filter(f => ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(f.entrega?.estatus)).length;
+    const reenv = facturas.filter(f => f.entrega?.estatus === 'REENVIO').length;
+    const hechas = facturas.filter(f => !!f.entrega).length;
+    const pend = total - hechas;
+    const pct = total ? Math.round((hechas / total) * 100) : 0;
+
+    document.getElementById('detProgressFill').style.width = pct + '%';
+    document.getElementById('detProgressText').textContent = `${hechas} de ${total} registradas (${pct}%)`;
+    document.getElementById('detImporte').textContent = money(r.importe_total);
+
+    document.getElementById('stPend').textContent = pend;
+    document.getElementById('stEnt').textContent = ent;
+    document.getElementById('stNC').textContent = nc;
+    document.getElementById('stReenv').textContent = reenv;
+
+    const totalesPago = { EFECTIVO: 0, TRANSFERENCIA: 0, 'TARJETA / TERMINAL': 0, CREDITO: 0, CHEQUE: 0 };
+    for (const f of facturas) {
+      if (f.entrega && ['ENTREGADO', 'ENTREGA_PARCIAL'].includes(f.entrega.estatus)) {
+        const tp = f.entrega.tipo_pago_real || 'EFECTIVO';
+        if (totalesPago[tp] !== undefined) totalesPago[tp] += Number(f.importe || 0);
+      }
+    }
+    document.getElementById('corteEfectivoTop').textContent = money(totalesPago.EFECTIVO);
+    document.getElementById('corteGrid').innerHTML = `
+      <div class="corte-row cash"><span>EFECTIVO A LIQUIDAR</span><strong>${money(totalesPago.EFECTIVO)}</strong></div>
+      <div class="corte-row"><span>TRANSFERENCIA</span><strong>${money(totalesPago.TRANSFERENCIA)}</strong></div>
+      <div class="corte-row"><span>TARJETA</span><strong>${money(totalesPago['TARJETA / TERMINAL'])}</strong></div>
+      <div class="corte-row"><span>CRÉDITO</span><strong>${money(totalesPago.CREDITO)}</strong></div>
+      <div class="corte-row"><span>CHEQUE</span><strong>${money(totalesPago.CHEQUE)}</strong></div>`;
+
+    document.querySelector('[data-f="TODAS"]').textContent = `Todas (${total})`;
+    document.querySelector('[data-f="PENDIENTES"]').textContent = `Pendientes (${pend})`;
+    document.querySelector('[data-f="ENTREGADO"]').textContent = `Entregadas (${ent})`;
+    document.querySelector('[data-f="INCIDENCIAS"]').textContent = `NC / Reenvíos (${nc + reenv})`;
+
+    const lockBanner = document.getElementById('closedLockBanner');
+    if (rutaEstaCerrada()) {
+      lockBanner.classList.remove('hidden');
+      if (esAdminOLogistica()) {
+        lockBanner.className = 'lock-banner override';
+        lockBanner.innerHTML = '<i class="bi bi-shield-check" style="font-size:18px;"></i><span>Ruta cerrada — Tienes permiso de Admin/Logística para corregir entregas, cambiar evidencias o reabrir la ruta.</span>';
+      } else {
+        lockBanner.className = 'lock-banner';
+        lockBanner.innerHTML = '<i class="bi bi-lock-fill" style="font-size:18px;"></i><span>Ruta cerrada (solo consulta). Para cualquier corrección comunícate con Logística.</span>';
+      }
+    } else {
+      lockBanner.classList.add('hidden');
+    }
+
+    document.getElementById('btnIniciarRuta').classList.toggle('hidden', r.estatus_ruta !== 'ASIGNADA');
+    document.getElementById('btnCerrarRuta').classList.toggle('hidden', r.estatus_ruta !== 'EN_RUTA');
+    document.getElementById('btnReabrirRuta').classList.toggle('hidden', !(esAdminOLogistica() && r.estatus_ruta === 'CERRADA'));
+  }
+
+  function cambiarFiltroFacturas(tipo) {
+    filtroFacturas = tipo;
+    document.querySelectorAll('#filterChips .chip').forEach(el => el.classList.toggle('active', el.dataset.f === tipo));
+    renderFacturas();
+  }
+
+  // CONFIRMACIÓN DE CIERRE DE RUTA + REAPERTURA
+  function abrirModalCerrarRuta() {
+    if (!rutaActual) return;
+    const total = facturas.length;
+    const ent = facturas.filter(f => f.entrega?.estatus === 'ENTREGADO').length;
+    const nc = facturas.filter(f => ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(f.entrega?.estatus)).length;
+    const reenv = facturas.filter(f => f.entrega?.estatus === 'REENVIO').length;
+    const pend = total - facturas.filter(f => !!f.entrega).length;
+
+    document.getElementById('cierreFolioTxt').textContent = rutaActual.folio_ruta;
+    document.getElementById('cerrarRutaResumen').innerHTML = `
+      <div class="cs-card"><small>Entregadas</small><strong style="color:var(--success);">${ent}</strong></div>
+      <div class="cs-card"><small>Notas de Crédito</small><strong style="color:var(--danger);">${nc}</strong></div>
+      <div class="cs-card"><small>Reenvíos</small><strong style="color:var(--warn);">${reenv}</strong></div>
+      <div class="cs-card ${pend > 0 ? 'warn-pend' : ''}"><small>Sin registrar</small><strong>${pend}</strong></div>
+    `;
+
+    const warnEl = document.getElementById('cerrarRutaPendWarn');
+    if (pend > 0) {
+      warnEl.classList.remove('hidden');
+      document.getElementById('cerrarRutaPendTxt').textContent =
+        `¡Atención! Todavía tienes ${pend} factura(s) sin capturar. Si cierras ahora quedarán pendientes.`;
+    } else {
+      warnEl.classList.add('hidden');
+    }
+
+    document.getElementById('cerrarRutaModal').classList.remove('hidden');
+  }
+
+  function cerrarModalConfirmCierre() {
+    document.getElementById('cerrarRutaModal').classList.add('hidden');
+  }
+
+  async function confirmarCierreRutaDefinitivo() {
+    const btn = document.getElementById('btnConfirmarCierre');
+    btn.disabled = true;
+    await ejecutarCambioEstatusRuta('CERRADA');
+    btn.disabled = false;
+    cerrarModalConfirmCierre();
+  }
+
+  async function reabrirRutaSupervision() {
+    if (!esAdminOLogistica()) return;
+    if (!confirm(`¿Reabrir la ruta ${rutaActual.folio_ruta} al estatus EN_RUTA?`)) return;
+    await ejecutarCambioEstatusRuta('EN_RUTA');
+  }
+
+  async function ejecutarCambioEstatusRuta(nuevoEstatus) {
+    if (!rutaActual) return;
+    const patch = { estatus_ruta: nuevoEstatus };
+    if (nuevoEstatus === 'EN_RUTA' && !rutaActual.hora_salida) patch.hora_salida = new Date().toISOString();
+    if (nuevoEstatus === 'CERRADA') patch.hora_regreso = new Date().toISOString();
+
+    try {
+      if (!navigator.onLine) throw new Error('Failed to fetch');
+      const { error } = await sb.from('rutas').update(patch).eq('folio_ruta', rutaActual.folio_ruta);
+      if (error) throw new Error(error.message);
+
+      rutaActual = { ...rutaActual, ...patch };
+      renderEncabezadoDetalle();
+      renderFacturas();
+      showToast(nuevoEstatus === 'CERRADA' ? 'Ruta cerrada correctamente.' : 'Ruta activa (EN_RUTA).');
+    } catch (err) {
+      if (esErrorDeRed(err)) {
+        await queuePut({
+          id: `ruta_${rutaActual.folio_ruta}_${nuevoEstatus}`,
+          kind: 'ruta_estatus',
+          folio_ruta: rutaActual.folio_ruta,
+          patch,
+          createdAt: Date.now()
+        });
+        rutaActual = { ...rutaActual, ...patch };
+        renderEncabezadoDetalle();
+        renderFacturas();
+        showToast('Sin señal: cambio de ruta guardado localmente, se subirá al volver el internet.', 'warn');
+      } else {
+        showToast('No se pudo actualizar la ruta: ' + err.message, false);
+      }
+    }
+  }
+
+  function renderFacturas() {
+    const q = norm(document.getElementById('invSearch').value);
+    const lista = facturas.filter(f => {
+      const st = f.entrega?.estatus || '';
+      if (filtroFacturas === 'PENDIENTES' && st) return false;
+      if (filtroFacturas === 'ENTREGADO' && st !== 'ENTREGADO') return false;
+      if (filtroFacturas === 'INCIDENCIAS' && !['NOTA_CREDITO', 'ENTREGA_PARCIAL', 'REENVIO'].includes(st)) return false;
+      if (q && !norm(`${f.factura} ${f.razon_social} ${f.sucursal_colonia || ''} ${f.zona || ''}`).includes(q)) return false;
+      return true;
+    });
+
+    const cont = document.getElementById('facturasList');
+    if (!lista.length) {
+      cont.innerHTML = '<div class="card empty-card"><i class="bi bi-inbox"></i>Sin facturas en esta vista.</div>';
+      return;
+    }
+
+    cont.innerHTML = lista.map(f => {
+      const st = f.entrega?.estatus || '';
+      const cls = st.toLowerCase();
+      const esOfflinePend = !!f.entrega?._offlinePending;
+      const tieneNC = f.nc && ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(st);
+      const ncPendienteOffline = esOfflinePend && ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(st) && !f.nc;
+      const horaTxt = formatHora(f.entrega?.hora_registro);
+      const fotoSrc = f.entrega?._localPhotoDataUrl || f.entrega?.evidencia_url || '';
+      const editable = puedeModificarFactura(f);
+
+      let accionPrincipalHtml = '';
+      if (editable) {
+        accionPrincipalHtml = f.entrega
+          ? `<button class="btn-outline btn-sm btn-main-act" onclick="abrirModalEntrega(${f.id})"><i class="bi bi-pencil-square"></i> Modificar / Foto</button>`
+          : `<button class="btn-primary btn-sm btn-main-act" onclick="abrirModalEntrega(${f.id})"><i class="bi bi-check2-circle"></i> Registrar entrega</button>`;
+      } else {
+        accionPrincipalHtml = `<span class="locked-chip"><i class="bi bi-lock-fill"></i> ${f.entrega ? 'Registrado' : 'Ruta cerrada'}</span>`;
+      }
+
+      return `
+        <div class="card inv-card ${esc(cls)}">
+          <div class="inv-head">
+            <span class="inv-num">#${f.orden || '-'} · ${esc(f.factura)}</span>
+            <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap;">
+              ${esOfflinePend ? '<span class="badge offline_sync"><i class="bi bi-cloud-slash"></i> Por subir</span>' : ''}
+              <span class="badge ${esc(cls)}">${esc(labelEstatus(st))}${horaTxt ? ' · ' + esc(horaTxt) : ''}</span>
+            </div>
+          </div>
+
+          <div class="inv-client">${esc(f.razon_social)}</div>
+          <div class="inv-meta">
+            <i class="bi bi-geo-alt"></i> ${esc(f.sucursal_colonia || 'Sin colonia')}${f.zona ? ' · ' + esc(f.zona) : ''}<br>
+            <i class="bi bi-cash-coin"></i> ${esc(f.entrega?.tipo_pago_real || f.metodo_pago || 'CONTADO')} ·
+            <strong>${money(f.importe)}</strong> · ${Number(f.kilos || 0).toFixed(1)} kg / ${Number(f.bultos || 0)} b
+          </div>
+
+          ${f.entrega?.comentario ? `<div class="inv-note"><i class="bi bi-chat-left-text"></i> ${esc(f.entrega.comentario)}</div>` : ''}
+
+          ${tieneNC ? `
+            <div class="inv-nc-strip">
+              <span><i class="bi bi-receipt-cutoff"></i> Folio Oficial: ${esc(f.nc.folio_nc)}</span>
+              <span>${esc((f.nc.estatus || '').replace(/_/g, ' '))}</span>
+            </div>` : ''}
+
+          ${ncPendienteOffline ? `
+            <div class="inv-offline-strip">
+              <i class="bi bi-clock-history"></i> Folio oficial NC y PDF/QR se generarán automáticamente al recuperar señal.
+            </div>` : ''}
+
+          <div class="inv-actions">
+            ${accionPrincipalHtml}
+            <button class="btn-outline btn-sm" title="Abrir en Google Maps" onclick="abrirMapaFactura(${f.id})">
+              <i class="bi bi-geo-alt-fill" style="color:var(--primary);"></i> Mapa
+            </button>
+            ${tieneNC ? `<button class="btn-soft-danger btn-sm" onclick="abrirModalNC(${f.id})"><i class="bi bi-qr-code"></i> PDF / QR</button>` : ''}
+            ${fotoSrc ? `<button class="btn-outline btn-sm" onclick="verFotoFactura(${f.id})"><i class="bi bi-image"></i> Foto</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function verFotoFactura(rfId) {
+    const f = facturas.find(x => x.id === rfId);
+    if (!f) return;
+    const src = f.entrega?._localPhotoDataUrl || f.entrega?.evidencia_url;
+    if (src) abrirModalFoto(src, `Evidencia Factura ${f.factura}`);
+  }
+
+  // CAPTURA / MODIFICACIÓN DE ENTREGA
+  function abrirModalEntrega(rfId) {
+    const f = facturas.find(x => x.id === rfId);
+    if (!f) return;
+
+    if (!puedeModificarFactura(f)) {
+      return showToast('Solo Logística o Administración puede modificar registros ya capturados o rutas cerradas.', 'warn');
+    }
+
+    facturaEditando = f;
+    fotoComprimidaBase64 = null;
+
+    const esEdicion = !!f.entrega;
+    document.getElementById('emTitulo').textContent = esEdicion ? `Modificar Factura ${f.factura}` : `Registrar Factura ${f.factura}`;
+    document.getElementById('emInfo').innerHTML =
+      `<strong>${esc(f.razon_social)}</strong><br>` +
+      `<span style="color:var(--muted);">${esc(f.sucursal_colonia || 'Sin colonia')} · Importe: <strong>${money(f.importe)}</strong></span>`;
+
+    const horaBox = document.getElementById('emHoraFija');
+    if (esEdicion && f.entrega.hora_registro) {
+      horaBox.classList.remove('hidden');
+      horaBox.innerHTML = `<i class="bi bi-clock-history" style="color:var(--primary); font-size:15px;"></i><span>Hora de primer registro: <strong>${esc(formatFechaHora(f.entrega.hora_registro))}</strong> (protegida, no cambiará)</span>`;
+    } else {
+      horaBox.classList.add('hidden');
+    }
+
+    document.getElementById('emChoferAviso').classList.toggle('hidden', esAdminOLogistica());
+
+    document.getElementById('emFotoLabel').textContent = esEdicion
+      ? 'Reemplazar evidencia fotográfica (opcional — conserva la actual si no eliges otra)'
+      : 'Evidencia Fotográfica (con sello automático de fecha y hora)';
+
+    seleccionarEstatus(f.entrega?.estatus || 'ENTREGADO');
+    const pagoSugerido = norm(f.metodo_pago).includes('cred') ? 'CREDITO' : 'EFECTIVO';
+    document.getElementById('emPago').value = f.entrega?.tipo_pago_real || pagoSugerido;
+    document.getElementById('emComentario').value = f.entrega?.comentario || '';
+    limpiarFotoSeleccionada();
+
+    const fotoPrev = f.entrega?._localPhotoDataUrl || f.entrega?.evidencia_url;
+    document.getElementById('emFotoExistente').innerHTML = fotoPrev
+      ? `<span style="color:var(--success); font-weight:700;"><i class="bi bi-check-circle-fill"></i> Evidencia actual lista${f.entrega?._offlinePending ? ' (en teléfono)' : ' (en Drive)'}.</span> ` +
+        `<a href="javascript:void(0)" onclick="verFotoFactura(${f.id})" style="color:var(--primary); font-weight:700;">Ver foto actual</a>`
+      : '';
+
+    document.getElementById('btnGuardarEntrega').innerHTML = esEdicion
+      ? '<i class="bi bi-check2-circle"></i> Guardar Cambios'
+      : '<i class="bi bi-check2-circle"></i> Guardar Registro';
+
+    document.getElementById('entregaModal').classList.remove('hidden');
+  }
+
+  function cerrarModalEntrega() {
+    document.getElementById('entregaModal').classList.add('hidden');
+    facturaEditando = null;
+    fotoComprimidaBase64 = null;
+  }
+
+  function seleccionarEstatus(st) {
+    estatusSeleccionado = st;
+    document.querySelectorAll('#statusGrid .status-opt').forEach(el => el.classList.toggle('active', el.dataset.st === st));
+    document.getElementById('emComentLabel').textContent = ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(st)
+      ? 'Motivo / Producto que regresa (aparece en el comprobante PDF) *'
+      : (st === 'REENVIO' ? 'Motivo del reenvío *' : 'Comentario (opcional)');
+  }
+
+  function limpiarFotoSeleccionada() {
+    fotoComprimidaBase64 = null;
+    document.getElementById('emFotoCam').value = '';
+    document.getElementById('emFotoGal').value = '';
+    document.getElementById('emPreviewWrap').classList.add('hidden');
+    document.getElementById('emPreview').src = '';
+  }
+
+  function procesarFotoSeleccionada(input) {
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 1080;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; }
+        else if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        const barH = Math.max(28, Math.round(h * 0.045));
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.fillRect(0, h - barH, w, barH);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `bold ${Math.max(12, Math.round(barH * 0.52))}px sans-serif`;
+        ctx.textBaseline = 'middle';
+        const stamp = `CY ALIMENTOS  |  ${rutaActual?.folio_ruta || ''}  |  Fac: ${facturaEditando?.factura || ''}  |  ${new Date().toLocaleString('es-MX')}`;
+        ctx.fillText(stamp, 10, h - barH / 2, w - 20);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.74);
+        fotoComprimidaBase64 = dataUrl.split(',')[1];
+        document.getElementById('emPreview').src = dataUrl;
+        document.getElementById('emPreviewWrap').classList.remove('hidden');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function subirFotoADrive(nombreArchivo, base64) {
+    if (!DRIVE_UPLOAD_URL) return null;
+    const res = await fetch(DRIVE_UPLOAD_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'upload_evidencia', filename: nombreArchivo, mimeType: 'image/jpeg', base64 })
+    });
+    const json = await res.json();
+    if (!json.ok || !json.url) throw new Error(json.error || 'Respuesta inválida de Drive');
+    return json.url;
+  }
+
+  async function guardarEntrega() {
+    if (!facturaEditando) return;
+    if (!puedeModificarFactura(facturaEditando)) {
+      return showToast('No tienes permiso para modificar este registro.', false);
+    }
+
+    const comentario = document.getElementById('emComentario').value.trim();
+    if (['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(estatusSeleccionado) && !comentario) {
+      return showToast('Describe el motivo o producto devuelto para el comprobante.', false);
+    }
+    if (estatusSeleccionado === 'REENVIO' && !comentario) {
+      return showToast('Indica brevemente el motivo del reenvío.', false);
+    }
+
+    const rfIdGuardado = facturaEditando.id;
+    const folioRuta = rutaActual.folio_ruta;
+    const facturaNum = facturaEditando.factura;
+    const esEdicionExistente = !!facturaEditando.entrega && !facturaEditando.entrega._offlinePending;
+    const horaOriginal = facturaEditando.entrega?.hora_registro || new Date().toISOString();
+    const marcarEnRuta = rutaActual.estatus_ruta === 'ASIGNADA';
+
+    const prevQueue = colaCache.find(q => q.id === 'entrega_' + rfIdGuardado);
+    const nuevaFotoElegida = !!fotoComprimidaBase64;
+    const photoBase64ToUse = fotoComprimidaBase64 || prevQueue?.photoBase64 || null;
+    const photoFilename = `${folioRuta}_${facturaNum}_${Date.now()}.jpg`;
+
+    const payload = {
+      ruta_factura_id: rfIdGuardado,
+      chofer_id: rutaActual.chofer_id || usuarioActual.id,
+      estatus: estatusSeleccionado,
+      tipo_pago_real: document.getElementById('emPago').value,
+      comentario: comentario || null,
+      evidencia_url: facturaEditando.entrega?.evidencia_url || null,
+      hora_registro: horaOriginal
+    };
+
+    const btn = document.getElementById('btnGuardarEntrega');
+    btn.disabled = true;
+
+    try {
+      if (!navigator.onLine) throw new Error('Failed to fetch');
+
+      if (photoBase64ToUse) {
+        btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Subiendo foto a Drive...';
+        payload.evidencia_url = await subirFotoADrive(photoFilename, photoBase64ToUse);
+      }
+
+      btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Guardando registro...';
+      if (marcarEnRuta) {
+        await sb.from('rutas')
+          .update({ estatus_ruta: 'EN_RUTA', hora_salida: horaOriginal })
+          .eq('folio_ruta', folioRuta);
+      }
+
+      let error = null;
+      if (esEdicionExistente) {
+        const res = await sb.from('entregas_registro').update({
+          estatus: payload.estatus,
+          tipo_pago_real: payload.tipo_pago_real,
+          comentario: payload.comentario,
+          evidencia_url: payload.evidencia_url
+        }).eq('ruta_factura_id', rfIdGuardado);
+        error = res.error;
+      } else {
+        const res = await sb.from('entregas_registro').insert([payload]);
+        error = res.error;
+      }
+
+      if (error) throw new Error(error.message);
+      if (prevQueue) await queueDelete(prevQueue.id);
+
+      const esNC = ['NOTA_CREDITO', 'ENTREGA_PARCIAL'].includes(estatusSeleccionado);
+      cerrarModalEntrega();
+      await cargarDetalleRuta(folioRuta);
+
+      if (esNC && !esEdicionExistente) {
+        showToast('Devolución guardada y folio oficial de Nota de Crédito asignado.');
+        abrirModalNC(rfIdGuardado);
+      } else {
+        showToast(esEdicionExistente ? 'Cambios guardados (hora de entrega conservada).' : 'Entrega registrada correctamente.');
+      }
+    } catch (err) {
+      if (esErrorDeRed(err)) {
+        await queuePut({
+          id: 'entrega_' + rfIdGuardado,
+          kind: 'entrega',
+          isUpdate: esEdicionExistente,
+          replacePhoto: nuevaFotoElegida,
+          folio_ruta: folioRuta,
+          factura: facturaNum,
+          marcarEnRuta,
+          payload,
+          photoBase64: nuevaFotoElegida ? photoBase64ToUse : (payload.evidencia_url ? null : photoBase64ToUse),
+          photoFilename,
+          createdAt: Date.now()
+        });
+        if (marcarEnRuta) rutaActual.estatus_ruta = 'EN_RUTA';
+        cerrarModalEntrega();
+        await cargarDetalleRuta(folioRuta);
+        showToast('Sin internet: registro y foto guardados en el teléfono. Se subirán al volver la señal.', 'warn');
+      } else {
+        showToast('Error al guardar: ' + err.message, false);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check2-circle"></i> Guardar Registro';
+    }
+  }
+
+  // COMPROBANTE OFICIAL PDF + QR + WHATSAPP
+  function abrirModalNC(rfId) {
+    const f = facturas.find(x => x.id === rfId);
+    if (!f || !f.nc) return showToast('El folio oficial se generará al sincronizar con señal.', 'warn');
+
+    ncActualPDF = {
+      folio_nc: f.nc.folio_nc, tipo: f.nc.tipo, estatus: f.nc.estatus, creado_en: f.nc.creado_en,
+      motivo: f.entrega?.comentario || f.nc.motivo_general || 'Sin detalle especificado',
+      factura: f.factura, cliente: f.razon_social, colonia: f.sucursal_colonia || '', importe: f.importe,
+      ruta: rutaActual.folio_ruta, chofer: rutaActual.chofer_nombre || usuarioActual.nombre,
+      urlValidacion: obtenerUrlValidador(f.nc.folio_nc)
+    };
+
+    document.getElementById('ncFolioText').textContent = ncActualPDF.folio_nc;
+    document.getElementById('ncResumen').innerHTML =
+      `Factura <strong>${esc(ncActualPDF.factura)}</strong> · ${esc(ncActualPDF.cliente)}<br>` +
+      `<small style="color:var(--muted);">${ncActualPDF.tipo === 'COMPLETA' ? 'Factura Completa' : 'Devolución Parcial'} · ${esc(estatusNcLegible(ncActualPDF.estatus))}</small>`;
+
+    new QRious({ element: document.getElementById('qrPreviewCanvas'), value: ncActualPDF.urlValidacion, size: 175, level: 'M' });
+    document.getElementById('ncModal').classList.remove('hidden');
+  }
+
+  function cerrarModalNC() { document.getElementById('ncModal').classList.add('hidden'); }
+
+  function cargarImagenDataUrl(url) {
+    return new Promise((resolve) => {
+      if (!url) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext('2d').drawImage(img, 0, 0); resolve(c.toDataURL('image/png')); }
+        catch { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+  }
+
+  async function construirPDF(datos) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+
+    doc.setFillColor(15, 61, 110); doc.rect(0, 0, 210, 35, 'F');
+    const logoData = await cargarImagenDataUrl(LOGO_PDF_URL);
+    if (logoData) {
+      doc.setFillColor(255, 255, 255); doc.roundedRect(12, 6, 36, 22, 2, 2, 'F');
+      doc.addImage(logoData, 'PNG', 14, 8, 32, 18);
+    }
+
+    const titleX = logoData ? 54 : 15;
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text('CY ALIMENTOS', titleX, 14);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.text('COMPROBANTE OFICIAL DE NOTA DE CRÉDITO', titleX, 22);
+    doc.setFontSize(8.5); doc.text('Departamento de Tráfico, Logística y Cobranza', titleX, 28);
+
+    doc.setFillColor(217, 18, 26); doc.roundedRect(144, 6, 52, 23, 2.5, 2.5, 'F');
+    doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
+    doc.text('FOLIO OFICIAL NC', 170, 12.5, { align: 'center' });
+    doc.setFontSize(14); doc.text(datos.folio_nc, 170, 22.5, { align: 'center' });
+
+    const fechaTxt = new Date(datos.creado_en || Date.now()).toLocaleString('es-MX');
+    let y = 48;
+    doc.setDrawColor(226, 232, 240); doc.setFillColor(248, 250, 252);
+    doc.roundedRect(15, y - 7, 180, 56, 3, 3, 'FD');
+
+    const campos = [
+      ['Fecha de registro:', fechaTxt, 'Folio de Ruta:', datos.ruta],
+      ['Factura:', datos.factura, 'Tipo de devolución:', datos.tipo === 'COMPLETA' ? 'FACTURA COMPLETA' : 'DEVOLUCIÓN PARCIAL'],
+      ['Cliente:', datos.cliente, 'Estatus actual:', datos.estatus.replace(/_/g, ' ')],
+      ['Colonia:', datos.colonia || '-', 'Chofer:', datos.chofer],
+      ['Importe factura:', money(datos.importe), '', '']
+    ];
+    doc.setFontSize(9.5);
+    for (const [l1, v1, l2, v2] of campos) {
+      doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139); doc.text(l1, 20, y);
+      doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42); doc.text(String(v1).slice(0, 34), 54, y);
+      if (l2) {
+        doc.setFont('helvetica', 'bold'); doc.setTextColor(100, 116, 139); doc.text(l2, 112, y);
+        doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42); doc.text(String(v2).slice(0, 28), 146, y);
+      }
+      y += 10;
+    }
+
+    y += 10;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(15, 61, 110);
+    doc.text('DETALLE / MOTIVO REPORTADO EN ENTREGA', 15, y);
+    y += 5;
+    doc.setDrawColor(203, 213, 225); doc.roundedRect(15, y, 180, 36, 3, 3, 'S');
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(15, 23, 42);
+    doc.text(doc.splitTextToSize(datos.motivo, 170), 20, y + 8);
+
+    y += 46;
+    doc.setFontSize(9); doc.setTextColor(71, 85, 105);
+    const aviso = 'Este documento ampara el registro oficial de la incidencia en el sistema de CY Alimentos y su canalización inmediata al departamento de Crédito y Cobranza. La autenticidad de este folio oficial y su estatus actualizado pueden consultarse en tiempo real escaneando el código QR.';
+    doc.text(doc.splitTextToSize(aviso, 180), 15, y);
+
+    y += 26;
+    const selloData = await cargarImagenDataUrl(SELLO_PDF_URL);
+    if (selloData) {
+      doc.addImage(selloData, 'PNG', 22, y, 52, 52);
+    } else {
+      doc.setDrawColor(15, 61, 110); doc.setLineWidth(0.9); doc.circle(48, y + 25, 23, 'S');
+      doc.setLineWidth(0.3); doc.circle(48, y + 25, 20, 'S');
+      doc.setTextColor(15, 61, 110); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+      doc.text('CY ALIMENTOS', 48, y + 18, { align: 'center' });
+      doc.setFontSize(7.5);
+      doc.text('COMPROBANTE OFICIAL', 48, y + 24.5, { align: 'center' });
+      doc.text('VALIDADO EN LÍNEA', 48, y + 29.5, { align: 'center' });
+      doc.setTextColor(185, 28, 28); doc.text(datos.folio_nc, 48, y + 36, { align: 'center' });
+    }
+
+    const qrCanvas = document.createElement('canvas');
+    new QRious({ element: qrCanvas, value: datos.urlValidacion, size: 320, level: 'M' });
+    doc.setDrawColor(203, 213, 225); doc.roundedRect(132, y - 2, 58, 60, 3, 3, 'S');
+    doc.addImage(qrCanvas.toDataURL('image/png'), 'PNG', 139, y + 2, 44, 44);
+    doc.setTextColor(15, 61, 110); doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
+    doc.text('ESCANEA PARA VALIDAR', 161, y + 53, { align: 'center' });
+
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
+    doc.text('Validación en línea: ' + datos.urlValidacion, 105, 285, { align: 'center' });
+    return doc;
+  }
+
+  async function descargarComprobantePDF() {
+    if (!ncActualPDF) return;
+    const doc = await construirPDF(ncActualPDF);
+    doc.save(`Comprobante_${ncActualPDF.folio_nc}.pdf`);
+  }
+
+  async function compartirComprobantePDF() {
+    if (!ncActualPDF) return;
+    try {
+      const doc = await construirPDF(ncActualPDF);
+      const file = new File([doc.output('blob')], `Comprobante_${ncActualPDF.folio_nc}.pdf`, { type: 'application/pdf' });
+      const texto = `Comprobante oficial de Nota de Crédito ${ncActualPDF.folio_nc} (Factura ${ncActualPDF.factura} - ${ncActualPDF.cliente}). Valida el estatus aquí: ${ncActualPDF.urlValidacion}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: `Comprobante ${ncActualPDF.folio_nc}`, text: texto, files: [file] });
+      } else {
+        doc.save(`Comprobante_${ncActualPDF.folio_nc}.pdf`);
+        showToast('Tu navegador descargó el PDF para adjuntarlo manualmente.');
+      }
+    } catch (err) {
+      if (err.name !== 'AbortError') showToast('Error al compartir: ' + err.message, false);
+    }
+  }
+
+  function enviarLinkWhatsApp() {
+    if (!ncActualPDF) return;
+    const d = ncActualPDF, tipoTxt = d.tipo === 'COMPLETA' ? 'Factura Completa' : 'Devolución Parcial';
+    const msg = `*CY ALIMENTOS — Comprobante Oficial de Nota de Crédito*\n\n• Folio Oficial: *${d.folio_nc}*\n• Factura: *${d.factura}*\n• Cliente: ${d.cliente}\n• Tipo: ${tipoTxt}\n• Estatus: *${estatusNcLegible(d.estatus)}*\n\nVerifica su autenticidad y estatus actualizado aquí:\n${d.urlValidacion}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
+  function abrirValidadorQR() { if (ncActualPDF) window.open(ncActualPDF.urlValidacion, '_blank'); }
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  }
+
+  verificarSesionInicial();
+</script>
+</body>
+</html>
